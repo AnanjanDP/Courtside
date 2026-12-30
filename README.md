@@ -86,6 +86,19 @@ npm --prefix mcp-server run http
 
 The default endpoint is `http://127.0.0.1:3100/mcp`. See the [MCP server guide](mcp-server/README.md) for client configuration, Inspector examples and deployment instructions.
 
+### Connect Courtside to ChatGPT
+
+On ChatGPT web, custom MCP connections are available in eligible Business and Enterprise/Edu workspaces with permission to create plugins.
+
+1. Open **Plugins**, select **+**, then **Add custom MCP server**.
+2. Enter `Courtside` as the name and use `https://courtside-mcp.onrender.com/mcp` as the connection URL.
+3. Review the displayed notice, then select **Create as a plugin** and check the discovered tools.
+4. Start a chat, select Courtside, and ask “Use Courtside to show today's NBA scores.”
+
+The free Render service may take time to wake up on the first request. The [health endpoint](https://courtside-mcp.onrender.com/health) reports whether the MCP process is running. Opening `/mcp` directly in a browser may return “Method not allowed.”
+
+If the tools cannot retrieve data, the MCP service's `COURTSIDE_API_URL` must point to the deployed Courtside website, such as `https://courtside-2k26.vercel.app`. See the [official ChatGPT connection guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) for workspace availability and current steps.
+
 ## Checks
 
 ~~~bash

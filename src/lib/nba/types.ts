@@ -1,3 +1,5 @@
+import type { MarketBook } from "../odds/markets.ts";
+
 export type GameStatus = "live" | "upcoming" | "final" | "other";
 
 export type NbaTeam = {
@@ -11,6 +13,8 @@ export type NbaTeam = {
 
 export type NbaGame = {
   id: string;
+  startTime: string;
+  markets: MarketBook[];
   date: string;
   away: NbaTeam;
   home: NbaTeam;

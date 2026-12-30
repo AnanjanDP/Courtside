@@ -19,7 +19,7 @@ export function Navbar() {
         <nav className={`main-nav ${open ? "is-open" : ""}`} aria-label="Main navigation" id="main-navigation">
           {navigation.map((item) => (
             <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
-              className={`nav-link ${pathname === item.href || (item.href === "/scores" && (pathname.startsWith("/games/") || pathname.startsWith("/scores/"))) || (item.href === "/statistics" && pathname.startsWith("/players/")) ? "active" : ""}`}
+              className={`nav-link ${pathname === item.href || (item.href === "/scores" && (pathname.startsWith("/games/") || pathname.startsWith("/scores/"))) || (item.href === "/statistics" && pathname.startsWith("/players/")) || (item.href === "/odds" && pathname === "/markets") ? "active" : ""}`}
               aria-current={pathname === item.href ? "page" : undefined}>
               {item.label}
             </Link>

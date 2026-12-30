@@ -1,4 +1,5 @@
 import { easternDate, type BoxTeam, type Conference, type GameDetail, type GameLogEntry, type NbaGame, type NbaTeam, type Player, type PlayerProfile, type PlayerStats, type Shot, type Stat } from "./types.ts";
+import { mapEspnBooks } from "../odds/markets.ts";
 
 type Obj = Record<string, unknown>;
 const obj = (value: unknown): Obj => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Obj : {};
@@ -40,11 +41,13 @@ function mapCompetition(eventValue: unknown, competitionValue: unknown): NbaGame
   const dateString = str(event.date, str(competition.date));
   const date = new Date(dateString);
   const validDate = Number.isFinite(date.getTime());
-  const record = (item: Obj) => str(obj(list(item.records)[0]).summary);
+  const homeTeam = mapTeam(home.team, str(obj(list(home.records)[0]).summary));
+  const awayTeam = mapTeam(away.team, str(obj(list(away.records)[0]).summary));
+  const teamName = (team: NbaTeam) => `${team.city} ${team.name}`;
   const quarters = (item: Obj) => list(item.linescores).map((line) => num(obj(line).value)).filter((n): n is number => n !== null);
   return {
-    id: str(event.id), date: validDate ? easternDate(date) : "",
-    away: mapTeam(away.team, record(away)), home: mapTeam(home.team, record(home)),
+    id: str(event.id), date: validDate ? easternDate(date) : "", startTime: validDate ? date.toISOString() : "",
+    away: awayTeam, home: homeTeam, markets: mapEspnBooks(competition.odds, teamName(homeTeam), teamName(awayTeam)),
     status: gameStatus, statusDetail: str(statusType.shortDetail, str(statusType.description, "Unknown")),
     venue: str(obj(competition.venue).fullName, "Venue TBD"),
     time: validDate ? new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).format(date) : "TBD",
@@ -176,6 +179,8 @@ function mapShots(value: unknown): Shot[] {
 export function mapGameDetail(value: unknown): GameDetail {
   const root = obj(value), header = obj(root.header);
   const game = mapCompetition(header, list(header.competitions)[0]);
+  const summaryMarkets = mapEspnBooks(root.pickcenter ?? root.odds, `${game.home.city} ${game.home.name}`, `${game.away.city} ${game.away.name}`);
+  if (summaryMarkets.length) game.markets = summaryMarkets;
   const box = list(obj(root.boxscore).players).map((group): BoxTeam => {
     const teamGroup = obj(group);
     const stats = obj(list(teamGroup.statistics)[0]);

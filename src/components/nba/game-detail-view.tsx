@@ -27,6 +27,7 @@ export function GameDetailView({ id }: { id: string }) {
             </div>
           </div>
           <div className="demo-notice"><span className="demo-notice-dot" /> ESPN public feed</div>
+          <Link className="all-scores-link" href="/markets">Explore market dashboard →</Link>
           <div className="detail-content">
             <GameCard game={game} featured={game.status === "live"} showDetails={false} />
             {quarters > 0 && (

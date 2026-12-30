@@ -5,9 +5,9 @@ import type { ApiEnvelope } from "@/lib/nba/types";
 
 type ResourceState<T> = { key: string; response?: ApiEnvelope<T>; error?: string; loading: boolean };
 
-export function useNbaResource<T>(resource: string | null, params: Record<string, string> = {}, refreshMs = 0) {
+export function useNbaResource<T>(resource: string | null, params: Record<string, string> = {}, refreshMs = 0, endpoint = "/api/nba") {
   const query = new URLSearchParams({ ...(resource ? { resource } : {}), ...params });
-  const key = resource ? `/api/nba?${query}` : "";
+  const key = resource ? `${endpoint}?${query}` : "";
   const [state, setState] = useState<ResourceState<T>>({ key: "", loading: false });
   const [attempt, setAttempt] = useState(0);
 

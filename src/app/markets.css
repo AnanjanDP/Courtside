@@ -1,0 +1,15 @@
+.markets-page > .quarter-panel { margin-top: 16px; }
+.market-controls { display: grid; grid-template-columns: minmax(130px, .7fr) minmax(150px, 1fr) minmax(150px, 1fr) auto; gap: 12px; align-items: end; }
+.market-controls input, .market-estimate input, .market-estimate select { width: 100%; min-height: 45px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; background: #fbfcfa; color: var(--foreground); }
+.market-controls .analytics-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; margin: 0; min-height: 45px; }
+.market-note { margin: 8px 0; }
+.markets-page .filter-tabs button[aria-pressed="true"] { background: var(--ink); color: white; border-color: var(--ink); }
+.market-table th:first-child, .market-table td { text-align: left; }
+.market-table th, .market-table td { vertical-align: top; }
+.market-table small { display: block; color: var(--muted-foreground); font-size: 11px; font-weight: 500; }
+.market-table td > div + div { margin-top: 7px; }
+.market-table td strong { display: inline-block; margin-left: 5px; color: #994018; }
+.market-estimate { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+@media (max-width: 760px) {
+  .market-controls, .market-estimate { grid-template-columns: 1fr; }
+}

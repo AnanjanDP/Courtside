@@ -2,6 +2,12 @@
 
 Courtside is an NBA analytics workspace for scores, statistics, odds calculations, and AI application integrations through MCP.
 
+## Phase 6 — Market dashboard
+
+Open [Market dashboard](http://localhost:3000/markets) from the odds calculator to compare available NBA moneylines, spreads and totals. Each complete market shows implied and proportionally normalized no-vig probabilities and bookmaker overround. Enter an independent probability to calculate the edge and expected return per unit staked.
+
+The default ESPN feed requires no key and refreshes every two minutes while visible. It generally supplies one bookmaker. Optional multi-book comparison uses The Odds API with a free account key set as `ODDS_API_KEY` in `.env.local` or the server environment. The provider currently lists 500 free monthly credits. Requests are manual and cached for 15 minutes. See [odds provider research and setup](docs/odds-providers.md) for costs, coverage and limitations.
+
 ## Phase 5 — Basketball analytics
 
 Open [Analytics](http://localhost:3000/analytics) to compare two teams across season production and shooting metrics. Open a player from [Statistics](http://localhost:3000/statistics) or a game box score to explore their profile, recent points, rebounds and assists trends, shooting percentages, and historical game logs. The season selector covers the current season and six previous seasons where ESPN supplies data. Regular season, postseason, and preseason logs are separated when available.

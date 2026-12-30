@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 export const metadata: Metadata = { title: "Developer tools" };
 
@@ -27,13 +26,6 @@ export default function DevelopersPage() {
           <thead><tr><th>Tool</th><th>Purpose</th></tr></thead>
           <tbody>{tools.map(([name, description]) => <tr key={name}><th scope="row"><code>{name}</code></th><td>{description}</td></tr>)}</tbody>
         </table></div>
-      </section>
-      <section className="quarter-panel">
-        <div className="section-eyebrow">CONNECTIONS</div><h2>Run the server</h2>
-        <p className="calc-description">The standalone TypeScript server supports local stdio and Streamable HTTP. Build it from the repository’s mcp-server directory.</p>
-        <pre className="developer-code"><code>npm install{"\n"}npm run build{"\n"}npm run http</code></pre>
-        <p className="stats-season">The HTTP endpoint defaults to http://127.0.0.1:3100/mcp and reads data from the Courtside API.</p>
-        <Link href="https://github.com/AnanjanDP/Courtside/blob/main/mcp-server/README.md" className="all-scores-link">Setup and client examples →</Link>
       </section>
     </div>
   );

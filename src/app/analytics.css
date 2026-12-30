@@ -2,6 +2,8 @@
 .analytics-page > .analytics-controls,
 .comparison-selectors { margin-bottom: 16px; }
 .analytics-page > .back-link { margin-bottom: 20px; }
+.analytics-page > .quarter-panel:first-of-type { margin-top: 18px; }
+.developer-code { padding: 14px 18px; border-radius: 10px; background: var(--ink); color: white; font-size: 14px; }
 .analytics-controls, .comparison-selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .analytics-controls { margin-top: 22px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
 .analytics-controls select, .comparison-team select, .shot-panel select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 9px; background: #fbfcfa; color: var(--foreground); }

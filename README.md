@@ -2,6 +2,10 @@
 
 Courtside is an NBA analytics workspace for scores, statistics, odds calculations, and AI application integrations through MCP.
 
+## Phase 8 — MCP server
+
+The independently deployable [TypeScript MCP server](mcp-server/README.md) exposes seven NBA tools, resources and prompts over stdio and Streamable HTTP. It reads from the Courtside API. Build and test it in `mcp-server` using `npm ci`, `npm run build` and `npm test`.
+
 ## Phase 7 — Backend infrastructure
 
 Courtside now supports PostgreSQL with Prisma, Redis-backed caching and request limits, and a separate BullMQ worker for scheduled updates. Health, metrics, structured logs, migrations, and local Docker Compose services are included. The public app does not currently require accounts.
@@ -40,7 +44,7 @@ Browse dates, filter the full scoreboard, and open individual game pages for per
 
 Team logo assets are served locally from `public/teams` and originate from the NBA CDN. Team names and logos belong to their respective owners.
 
-Phase 1 established the frontend shell and visual system. The MCP server remains planned.
+Phase 1 established the frontend shell and visual system. Phase 8 adds the standalone MCP server.
 
 ## Getting started
 
@@ -66,7 +70,7 @@ npm run build
 ~~~text
 src/
   app/                 Next.js routes, root layout, and global styles
-    [section]/         Planned product area previews
+    developers/        MCP tools and setup guide
     games/[id]/        Individual game details
     api/nba/           NBA data route
     standings/         Conference standings
@@ -81,6 +85,7 @@ src/
   lib/                 Shared configuration and utilities
     nba/               Data service, ESPN adapters, and shared types
     odds/              Pure calculation functions
+mcp-server/            Independently deployable TypeScript MCP server
 ~~~
 
 ## Conventions
@@ -89,7 +94,7 @@ src/
 - Put reusable application components in `src/components` and reusable UI primitives in `src/components/ui`.
 - Use Lucide for interface icons and semantic CSS variables for colours. Global tokens live in `src/app/globals.css`.
 - Use TypeScript, the `@/` import alias, and descriptive kebab-case filenames.
-- Keep product area definitions in `src/lib/workspace.ts` until those areas need their own domain modules.
+- Keep navigation definitions in `src/lib/workspace.ts`.
 
 ## Product sequence
 
@@ -98,6 +103,8 @@ src/
 3. **Odds** — tested format conversions and probability calculations.
 4. **NBA integration** — connect scores, standings, and team and player statistics to the free public feed.
 5. **Analytics** — player profiles, historical logs, trends, team comparisons, and game shot charts.
-6. **MCP** — expose shared data capabilities to AI applications.
+6. **Odds data** — compare available markets and calculate implied probabilities.
+7. **Infrastructure** — PostgreSQL, Redis, scheduled updates, and observability.
+8. **MCP** — expose shared data capabilities to AI applications through a standalone server.
 
 Each later phase should define its data contracts, acceptance criteria, and verification before implementation.

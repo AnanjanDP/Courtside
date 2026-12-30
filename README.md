@@ -2,6 +2,14 @@
 
 Courtside is an NBA analytics workspace for scores, statistics, odds calculations, and AI application integrations through MCP.
 
+## Phase 5 — Basketball analytics
+
+Open [Analytics](http://localhost:3000/analytics) to compare two teams across season production and shooting metrics. Open a player from [Statistics](http://localhost:3000/statistics) or a game box score to explore their profile, recent points, rebounds and assists trends, shooting percentages, and historical game logs. The season selector covers the current season and six previous seasons where ESPN supplies data. Regular season, postseason, and preseason logs are separated when available.
+
+Game details include a shot chart with team and player filters. ESPN play coordinates are undocumented, so the chart uses the convention described in [SportsDataverse’s shot analysis](https://js.sportsdataverse.org/docs/tutorials/nba-pbp-shots). Attempts without valid coordinates or beyond half court are excluded. Shooting percentages in profile summaries are calculated from total makes and attempts in the selected game log. Missing data is shown as unavailable.
+
+The player profile, log, and shot data use the same free unofficial ESPN feeds and caching layer as Phase 4. Availability and historical coverage can vary. No paid API key is required.
+
 ## Phase 4 — NBA data integration
 
 The game center, scores, standings, team statistics, player statistics, and game box scores now use ESPN’s public NBA JSON feeds. No API key, paid subscription, or credential setup is required for this integration. The endpoints are unofficial and have no guaranteed availability or usage rights for redistribution. See [provider research](docs/data-providers.md) for limitations and alternatives.
@@ -77,6 +85,7 @@ src/
 2. **Dashboard** — build the schedule and game views with mock data.
 3. **Odds** — tested format conversions and probability calculations.
 4. **NBA integration** — connect scores, standings, and team and player statistics to the free public feed.
-5. **MCP** — expose shared data capabilities to AI applications.
+5. **Analytics** — player profiles, historical logs, trends, team comparisons, and game shot charts.
+6. **MCP** — expose shared data capabilities to AI applications.
 
 Each later phase should define its data contracts, acceptance criteria, and verification before implementation.

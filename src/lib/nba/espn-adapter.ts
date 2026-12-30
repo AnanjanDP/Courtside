@@ -1,4 +1,4 @@
-import { easternDate, type BoxTeam, type Conference, type GameDetail, type NbaGame, type NbaTeam, type Player, type PlayerStats, type Stat } from "./types.ts";
+import { easternDate, type BoxTeam, type Conference, type GameDetail, type GameLogEntry, type NbaGame, type NbaTeam, type Player, type PlayerProfile, type PlayerStats, type Shot, type Stat } from "./types.ts";
 
 type Obj = Record<string, unknown>;
 const obj = (value: unknown): Obj => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Obj : {};
@@ -118,6 +118,61 @@ export function mapPlayerStats(value: unknown): PlayerStats {
   };
 }
 
+export function mapPlayerProfile(value: unknown): PlayerProfile {
+  const player = obj(value);
+  if (!str(player.id) || !str(player.displayName)) throw new Error("Unexpected player response.");
+  return {
+    id: str(player.id), name: str(player.displayName), position: str(obj(player.position).abbreviation),
+    jersey: str(player.jersey), age: num(player.age), height: str(player.displayHeight),
+    weight: str(player.displayWeight), active: player.active === true,
+  };
+}
+
+export function mapGameLog(value: unknown): GameLogEntry[] {
+  const root = obj(value);
+  const names = requireList(root.names, "game log names").map((name) => str(name));
+  if (!root.events || typeof root.events !== "object") throw new Error("Unexpected game log events response.");
+  const metadata = (Array.isArray(root.events) ? Object.assign({}, ...root.events.map(obj)) : obj(root.events)) as Obj;
+  return requireList(root.seasonTypes, "game log").flatMap((typeValue) => {
+    const type = obj(typeValue);
+    return list(type.categories).flatMap((category) => list(obj(category).events).flatMap((eventValue) => {
+      const event = obj(eventValue), id = str(event.eventId), info = obj(metadata[id]);
+      const date = new Date(str(info.gameDate));
+      if (!id || !Number.isFinite(date.getTime())) return [];
+      const stats = list(event.stats);
+      const stat = (name: string) => num(stats[names.indexOf(name)]);
+      const shooting = (name: string): [number, number] | null => {
+        const value = str(stats[names.indexOf(name)]);
+        const match = /^(\d+)-(\d+)$/.exec(value);
+        return match && Number(match[1]) <= Number(match[2]) ? [Number(match[1]), Number(match[2])] : null;
+      };
+      return [{
+        id, date: easternDate(date), opponent: str(obj(info.opponent).abbreviation, "—"),
+        home: info.atVs === "vs", result: str(info.gameResult), score: str(info.score),
+        seasonType: str(type.displayName), points: stat("points"), rebounds: stat("totalRebounds"),
+        assists: stat("assists"), fgPct: stat("fieldGoalPct"), threePct: stat("threePointPct"),
+        ftPct: stat("freeThrowPct"), minutes: stat("minutes"),
+        fg: shooting("fieldGoalsMade-fieldGoalsAttempted"), three: shooting("threePointFieldGoalsMade-threePointFieldGoalsAttempted"),
+        ft: shooting("freeThrowsMade-freeThrowsAttempted"),
+      }];
+    }));
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+
+function mapShots(value: unknown): Shot[] {
+  return list(value).flatMap((entry) => {
+    const play = obj(entry), coordinate = obj(play.coordinate);
+    const x = num(coordinate.x), y = num(coordinate.y), points = num(play.pointsAttempted);
+    const description = str(play.text);
+    if (play.shootingPlay !== true || x === null || y === null || x < 0 || x > 50 || y < -2 || y > 47
+      || (points !== 2 && points !== 3) || /free throw/i.test(description)) return [];
+    return [{
+      id: str(play.id), playerId: str(obj(obj(list(play.participants)[0]).athlete).id),
+      teamId: str(obj(play.team).id), x, y, made: play.scoringPlay === true, points, description,
+    }];
+  });
+}
+
 export function mapGameDetail(value: unknown): GameDetail {
   const root = obj(value), header = obj(root.header);
   const game = mapCompetition(header, list(header.competitions)[0]);
@@ -132,5 +187,5 @@ export function mapGameDetail(value: unknown): GameDetail {
       }),
     };
   }).filter((team) => team.team.id && team.labels.length);
-  return { game, box };
+  return { game, box, shots: mapShots(root.plays) };
 }

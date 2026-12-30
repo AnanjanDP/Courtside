@@ -42,7 +42,15 @@ export type Player = { id: string; name: string; position: string; jersey: strin
 export type PlayerStats = { season: string; stats: Stat[] };
 export type BoxPlayer = { id: string; name: string; values: string[] };
 export type BoxTeam = { team: NbaTeam; labels: string[]; players: BoxPlayer[] };
-export type GameDetail = { game: NbaGame; box: BoxTeam[] };
+export type Shot = { id: string; playerId: string; teamId: string; x: number; y: number; made: boolean; points: number; description: string };
+export type GameDetail = { game: NbaGame; box: BoxTeam[]; shots: Shot[] };
+export type PlayerProfile = Player & { age: number | null; height: string; weight: string; active: boolean };
+export type GameLogEntry = {
+  id: string; date: string; opponent: string; home: boolean; result: string; score: string;
+  seasonType: string; points: number | null; rebounds: number | null; assists: number | null;
+  fgPct: number | null; threePct: number | null; ftPct: number | null; minutes: number | null;
+  fg: [number, number] | null; three: [number, number] | null; ft: [number, number] | null;
+};
 export type ApiEnvelope<T> = { data: T; updatedAt: string; stale: boolean };
 
 export function easternDate(now = new Date()) {

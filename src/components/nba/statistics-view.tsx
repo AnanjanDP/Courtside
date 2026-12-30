@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { TeamLogo } from "@/components/nba/team-logo";
 import { FeedLoading, FeedNotice } from "@/components/nba/feed-state";
 import { useNbaResource } from "@/components/nba/use-nba-resource";
@@ -33,6 +34,7 @@ export function StatisticsView() {
         <h1>Team & player stats</h1><p>Explore season performance across NBA teams and rosters.</p>
       </div></div>
       <div className="demo-notice"><span className="demo-notice-dot" /> ESPN public feed</div>
+      <Link href="/analytics" className="all-scores-link">Compare teams →</Link>
       {teams.loading && <FeedLoading />}
       <FeedNotice error={teams.error} stale={teams.response?.stale} retry={teams.retry} />
       {team && (
@@ -62,6 +64,7 @@ export function StatisticsView() {
             {playerStats.loading && <FeedLoading />}
             <FeedNotice error={playerStats.error} stale={playerStats.response?.stale} retry={playerStats.retry} />
             {playerStats.response && <><p className="stats-season">{playerStats.response.data.season}</p><StatTiles stats={playerStats.response.data.stats} names={playerMetrics} /></>}
+            {player && <Link className="all-scores-link" href={`/players/${player.id}`}>View player profile & game log →</Link>}
           </section>
         </div>
       )}

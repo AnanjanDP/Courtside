@@ -6,6 +6,7 @@ import { GameCard } from "@/components/nba/game-card";
 import { FeedLoading, FeedNotice } from "@/components/nba/feed-state";
 import { useNbaResource } from "@/components/nba/use-nba-resource";
 import { formatDate, type GameDetail } from "@/lib/nba/types";
+import { ShotChart } from "@/components/nba/shot-chart";
 
 export function GameDetailView({ id }: { id: string }) {
   const feed = useNbaResource<GameDetail>("game", { id }, 60_000);
@@ -39,12 +40,13 @@ export function GameDetailView({ id }: { id: string }) {
                 </table></div>
               </section>
             )}
+            {feed.response && <ShotChart shots={feed.response.data.shots} box={feed.response.data.box} />}
             {feed.response?.data.box.map((box) => (
               <section className="quarter-panel" key={box.team.id}>
                 <h2>{box.team.city} {box.team.name} box score</h2>
                 <div className="table-scroll"><table>
                   <thead><tr><th>Player</th>{box.labels.map((label, i) => <th key={i}>{label}</th>)}</tr></thead>
-                  <tbody>{box.players.map((player, index) => <tr key={player.id || index}><th scope="row">{player.name}</th>{player.values.map((value, i) => <td key={i}>{value}</td>)}</tr>)}</tbody>
+                  <tbody>{box.players.map((player, index) => <tr key={player.id || index}><th scope="row">{player.id ? <Link className="table-link" href={`/players/${player.id}`}>{player.name}</Link> : player.name}</th>{player.values.map((value, i) => <td key={i}>{value}</td>)}</tr>)}</tbody>
                 </table></div>
               </section>
             ))}

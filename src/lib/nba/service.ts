@@ -1,10 +1,11 @@
 import {
-  mapGameDetail, mapPlayerStats, mapRoster, mapScoreboard, mapStandings, mapTeams, mapTeamStats,
+  mapGameDetail, mapGameLog, mapPlayerProfile, mapPlayerStats, mapRoster, mapScoreboard, mapStandings, mapTeams, mapTeamStats,
 } from "./espn-adapter.ts";
 import { isIsoDate, type ApiEnvelope } from "./types.ts";
 
 const SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
 const WEB = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba";
+const CORE = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba";
 const STANDINGS = "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings";
 
 type RequestSpec = { url: string; ttl: number; maxStale: number; map: (value: unknown) => unknown };
@@ -49,6 +50,16 @@ function requestSpec(resource: string, params: URLSearchParams): RequestSpec {
       return { url: `${SITE}/teams/${numericId(params, "team", 3)}/roster`, ttl: 15 * minute, maxStale: 24 * 60 * minute, map: mapRoster };
     case "player-stats":
       return { url: `${WEB}/athletes/${numericId(params, "player", 10)}/overview`, ttl: 15 * minute, maxStale: 24 * 60 * minute, map: mapPlayerStats };
+    case "player-profile":
+      return { url: `${CORE}/athletes/${numericId(params, "player", 10)}`, ttl: 60 * minute, maxStale: 24 * 60 * minute, map: mapPlayerProfile };
+    case "player-log": {
+      const player = numericId(params, "player", 10);
+      const season = params.get("season");
+      if (season && (!/^\d{4}$/.test(season) || Number(season) < 2000 || Number(season) > new Date().getUTCFullYear() + 1)) {
+        throw new NbaServiceError("A valid season year is required.", 400);
+      }
+      return { url: `${WEB}/athletes/${player}/gamelog${season ? `?season=${season}` : ""}`, ttl: 5 * minute, maxStale: 24 * 60 * minute, map: mapGameLog };
+    }
     case "game":
       return { url: `${SITE}/summary?event=${numericId(params, "id", 12)}`, ttl: 30_000, maxStale: 15 * minute, map: mapGameDetail };
     default:

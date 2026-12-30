@@ -6,6 +6,7 @@ import { Footer } from "@/components/footer";
 import "./globals.css";
 import "./dashboard.css";
 import "./odds.css";
+import "./analytics.css";
 
 export const metadata: Metadata = {
   title: { default: "Courtside | NBA Analytics", template: "%s | Courtside" },

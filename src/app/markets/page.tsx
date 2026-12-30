@@ -1,5 +1,3 @@
-import type { Metadata } from "next";
-import { MarketsView } from "@/components/odds/markets-view";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Market dashboard" };
-export default function MarketsPage() { return <MarketsView />; }
+export default function MarketsPage() { permanentRedirect("/odds"); }

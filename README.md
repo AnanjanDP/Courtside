@@ -14,7 +14,7 @@ See [backend infrastructure and deployment](docs/backend-infrastructure.md) for 
 
 ## Phase 6 — Market dashboard
 
-Open [Market dashboard](http://localhost:3000/markets) from the odds calculator to compare available NBA moneylines, spreads and totals. Each complete market shows implied and proportionally normalized no-vig probabilities and bookmaker overround. Enter an independent probability to calculate the edge and expected return per unit staked.
+Open [NBA odds analysis](http://localhost:3000/odds) to compare available NBA moneylines, spreads and totals. Each complete market shows implied and proportionally normalized no-vig probabilities and bookmaker overround. Enter an independent probability to calculate the edge and expected return per unit staked. The optional calculator is available at [Odds calculator](http://localhost:3000/odds/calculator).
 
 The default ESPN feed requires no key and refreshes every two minutes while visible. It generally supplies one bookmaker. Optional multi-book comparison uses The Odds API with a free account key set as `ODDS_API_KEY` in `.env.local` or the server environment. The provider currently lists 500 free monthly credits. Requests are manual and cached for 15 minutes. See [odds provider research and setup](docs/odds-providers.md) for costs, coverage and limitations.
 
@@ -34,7 +34,7 @@ The server adapter caches responses, coalesces concurrent requests, limits upstr
 
 ## Phase 3 — Odds calculator
 
-The [odds workspace](http://localhost:3000/odds) runs entirely in the browser. It includes format conversion, implied probability, parlay returns, expected value, payout, and bookmaker overround tools.
+The [odds calculator](http://localhost:3000/odds/calculator) runs entirely in the browser. It includes format conversion, implied probability, parlay returns, expected value, payout, and bookmaker overround tools.
 
 The reusable functions in `src/lib/odds/calculations.ts` accept finite values and validate their domains. Decimal odds must exceed 1, American odds must have an absolute value of at least 100, and fractional odds use positive whole numbers. Fractional conversions are approximated with a denominator of at most 1,000. Expected value uses a supplied probability between 0 and 1. Parlay multiplication assumes independent legs. Overround is the sum of implied probabilities minus 1, and no-vig probabilities use proportional normalization.
 

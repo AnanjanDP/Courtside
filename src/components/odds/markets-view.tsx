@@ -72,9 +72,8 @@ export function MarketsView() {
   return (
     <div className="page-container dashboard markets-page">
       <div className="dashboard-heading"><div><div className="section-eyebrow"><span className="eyebrow-line" /> NBA · ODDS ANALYSIS</div>
-        <h1>Market dashboard</h1><p>Compare available prices and evaluate your own probability estimates.</p>
+        <h1>NBA odds analysis</h1><p>Compare available prices and evaluate your own probability estimates.</p>
       </div></div>
-      <Link href="/odds" className="all-scores-link">Open standalone calculator →</Link>
       <section className="quarter-panel market-controls">
         <div className="calc-field"><label htmlFor="market-date">Game date · ET</label>
           <input id="market-date" type="date" value={date} onChange={(event) => { setDateChoice(event.target.value); setGameId(""); setSelection(""); setEstimate(""); }} /></div>
@@ -146,6 +145,12 @@ export function MarketsView() {
         </section>}
         <Link className="all-scores-link" href={`/games/${game.id}`}>View game details →</Link>
       </>}
+      <section className="quarter-panel">
+        <div className="section-eyebrow">OPTIONAL TOOL</div>
+        <h2>Odds calculator</h2>
+        <p className="calc-description">Enter your own odds to convert formats, calculate payouts or explore parlays.</p>
+        <Link href="/odds/calculator" className="all-scores-link">Open odds calculator →</Link>
+      </section>
     </div>
   );
 }

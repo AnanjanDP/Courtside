@@ -4,8 +4,7 @@ import { runAssistant, type Model } from "../src/lib/assistant/agent";
 import { chatRequest } from "../src/lib/assistant/contracts";
 import type { ToolConnection } from "../src/lib/assistant/mcp";
 import { mapPlayerSearch } from "../src/lib/nba/espn-adapter";
-import OpenAI from "openai";
-import { createModel } from "../src/lib/assistant/openai";
+import { createModel, LocalModelError } from "../src/lib/assistant/ollama";
 
 test("player lookup maps only NBA players", () => {
   assert.deepEqual(mapPlayerSearch({ items: [
@@ -57,24 +56,27 @@ test("failed or unrecognised tools do not produce unsupported answers", async ()
   assert.doesNotMatch(result.answer, /Invented score/);
 });
 
-test("OpenAI adapter sends tool results into the next Responses API turn", async () => {
+test("Ollama adapter sends tool results into the next chat turn", async () => {
   const requests: Record<string, unknown>[] = [];
   const mockFetch: typeof fetch = async (_url, init) => {
     requests.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-    const output = requests.length === 1
-      ? [{ type: "function_call", id: "fc_1", call_id: "call_1", name: "get_live_scores", arguments: "{}" }]
-      : [{ type: "message", id: "msg_1", role: "assistant", status: "completed",
-        content: [{ type: "output_text", text: "No games are live.", annotations: [] }] }];
-    return Response.json({ id: "resp_1", object: "response", status: "completed", output });
+    const message = requests.length === 1
+      ? { role: "assistant", content: "", tool_calls: [{ function: { name: "get_live_scores", arguments: {} } }] }
+      : { role: "assistant", content: "No games are live." };
+    return Response.json({ message, done: true });
   };
-  const client = new OpenAI({ apiKey: "test", fetch: mockFetch, maxRetries: 0 });
   const model = createModel([{ role: "user", content: "Any live games?" }], [
     { name: "get_live_scores", inputSchema: { type: "object", properties: {} } },
-  ], "test", client);
+  ], mockFetch);
   const first = await model();
   assert.equal(first.calls[0].name, "get_live_scores");
-  const second = await model([{ call_id: "call_1", output: '{"data":[]}' }]);
+  const second = await model([{ call_id: first.calls[0].id, output: '{"data":[]}' }]);
   assert.equal(second.text, "No games are live.");
-  assert.equal(requests[0].tool_choice, "required");
-  assert.ok(JSON.stringify(requests[1].input).includes("function_call_output"));
+  assert.equal(requests[0].stream, false);
+  assert.ok(JSON.stringify(requests[1].messages).includes('"tool_name":"get_live_scores"'));
+});
+
+test("Ollama failures are reported without a key", async () => {
+  const model = createModel([{ role: "user", content: "Live games?" }], [], async () => new Response("", { status: 503 }));
+  await assert.rejects(() => model(), LocalModelError);
 });

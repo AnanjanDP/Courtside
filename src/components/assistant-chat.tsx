@@ -82,7 +82,7 @@ export function AssistantChat() {
             maxLength={6000} rows={2} placeholder="Ask a basketball question…" disabled={pending} />
           <button type="submit" disabled={pending || !draft.trim()} aria-label="Send question"><ArrowUp size={20} /></button>
         </form>
-        <p className="assistant-note">Questions and retrieved data are sent to OpenAI when you submit. Verify important statistics against the linked sources.</p>
+        <p className="assistant-note">Questions and retrieved data are sent to the configured Ollama instance. Verify important statistics against the linked sources.</p>
       </section>
     </div>
   );

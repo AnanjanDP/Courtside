@@ -6,7 +6,16 @@ Courtside is an NBA analytics workspace for scores, statistics, odds calculation
 
 Open [the assistant](http://localhost:3000/assistant) to compare players, summarise games and teams, and explain trends. The assistant calls the Courtside MCP server and links to the underlying data views.
 
-For local development, copy `.env.example` to `.env.local` and set `OPENAI_API_KEY` to your own server-side API key. Install the MCP dependencies and run the services in separate terminals.
+The assistant uses a local [Ollama](https://ollama.com/) model. No OpenAI key is required. Install Ollama and download the default tool-capable model before starting the app.
+
+~~~bash
+ollama pull qwen3:4b
+ollama serve
+~~~
+
+If Ollama is already running, skip `ollama serve`. Model downloads require disk space and inference uses local CPU or GPU resources.
+
+For local development, install the MCP dependencies and run the services in separate terminals.
 
 ~~~bash
 npm ci
@@ -18,11 +27,18 @@ npm run dev
 npm run mcp:http
 ~~~
 
-The default MCP endpoint is `http://localhost:3100/mcp`. Set `COURTSIDE_MCP_URL` if it runs elsewhere. `OPENAI_MODEL` defaults to `gpt-5-mini` and can be changed to a model available to your API project. `ASSISTANT_REQUESTS_PER_MINUTE` limits assistant requests per minute across instances when Redis is configured. The assistant is unavailable until the key and MCP service are configured.
+The default MCP endpoint is `http://localhost:3100/mcp`. Set `COURTSIDE_MCP_URL` if it runs elsewhere. `OLLAMA_URL` defaults to `http://localhost:11434` and `OLLAMA_MODEL` defaults to `qwen3:4b`. Choose another locally installed model with tool-calling support if preferred. `ASSISTANT_REQUESTS_PER_MINUTE` limits assistant requests per minute across instances when Redis is configured.
 
-OpenAI API usage is billed separately from ChatGPT. Questions and retrieved statistics are sent to OpenAI when you submit. Check your API project’s billing settings before use. The included Compose app profile runs the web and MCP services together with PostgreSQL, Redis and the worker using `docker compose --profile app up --build`. Pass the API key through the environment or a local Compose `.env` file.
+For an all-container setup, start both Compose profiles and download the model into the persistent Ollama volume.
 
-Run `npm run test:assistant` for the assistant tests and `npm --prefix mcp-server test` for MCP transport tests. Model responses in automated tests are simulated and do not require a paid API key.
+~~~bash
+docker compose --profile app --profile ai up -d --build
+docker compose --profile ai exec ollama ollama pull qwen3:4b
+~~~
+
+Compose defaults to `http://ollama:11434`. To use Ollama running on the host instead, set `OLLAMA_URL=http://host.docker.internal:11434` in the Compose environment and start only the app profile.
+
+Run `npm run test:assistant` for the assistant tests and `npm --prefix mcp-server test` for MCP transport tests. Model responses in automated tests are simulated.
 
 ## Phase 8 — MCP server
 

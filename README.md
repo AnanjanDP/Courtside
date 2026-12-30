@@ -1,110 +1,123 @@
 # Courtside
 
-Courtside is an NBA analytics workspace for scores, statistics, odds calculations, and AI application integrations through MCP.
+**NBA scores, statistics and odds analysis in one workspace.**
 
-## Phase 8 — MCP server
+Courtside brings game schedules, box scores, player and team analytics, and market prices together in a responsive Next.js application. A standalone Model Context Protocol (MCP) server makes the same data available to compatible AI clients.
 
-The independently deployable [TypeScript MCP server](mcp-server/README.md) exposes eight NBA tools, resources and prompts over stdio and Streamable HTTP. It reads from the Courtside API. Build and test it in `mcp-server` using `npm ci`, `npm run build` and `npm test`.
+## Explore
 
-## Phase 7 — Backend infrastructure
+| Area | What you can do |
+| --- | --- |
+| Game center | Browse the daily slate and live scores |
+| Scores | Filter games by date and status, then open a game for its box score and shot chart |
+| Standings | View Eastern and Western Conference standings |
+| Statistics | Explore team and player profiles, shooting percentages and game logs |
+| Analytics | Compare team performance and recent player trends |
+| Odds | Compare available NBA moneylines, spreads and totals, including implied probabilities and bookmaker margin |
+| Odds calculator | Convert odds formats and calculate payouts, parlays and expected value with manual inputs |
+| Developers | Explore the MCP tool catalog and setup instructions |
 
-Courtside now supports PostgreSQL with Prisma, Redis-backed caching and request limits, and a separate BullMQ worker for scheduled updates. Health, metrics, structured logs, migrations, and local Docker Compose services are included. The public app does not currently require accounts.
+The odds page opens NBA market analysis first. The standalone calculator is available from there at `/odds/calculator`.
 
-See [backend infrastructure and deployment](docs/backend-infrastructure.md) for setup, monitoring, and verification. Without database and Redis configuration, the app can still run with process-local caching. Production readiness requires both services and the worker.
+## Quick start
 
-## Phase 6 — Market dashboard
-
-Open [NBA odds analysis](http://localhost:3000/odds) to compare available NBA moneylines, spreads and totals. Each complete market shows implied and proportionally normalized no-vig probabilities and bookmaker overround. Enter an independent probability to calculate the edge and expected return per unit staked. The optional calculator is available at [Odds calculator](http://localhost:3000/odds/calculator).
-
-The default ESPN feed requires no key and refreshes every two minutes while visible. It generally supplies one bookmaker. Optional multi-book comparison uses The Odds API with a free account key set as `ODDS_API_KEY` in `.env.local` or the server environment. The provider currently lists 500 free monthly credits. Requests are manual and cached for 15 minutes. See [odds provider research and setup](docs/odds-providers.md) for costs, coverage and limitations.
-
-## Phase 5 — Basketball analytics
-
-Open [Analytics](http://localhost:3000/analytics) to compare two teams across season production and shooting metrics. Open a player from [Statistics](http://localhost:3000/statistics) or a game box score to explore their profile, recent points, rebounds and assists trends, shooting percentages, and historical game logs. The season selector covers the current season and six previous seasons where ESPN supplies data. Regular season, postseason, and preseason logs are separated when available.
-
-Game details include a shot chart with team and player filters. ESPN play coordinates are undocumented, so the chart uses the convention described in [SportsDataverse’s shot analysis](https://js.sportsdataverse.org/docs/tutorials/nba-pbp-shots). Attempts without valid coordinates or beyond half court are excluded. Shooting percentages in profile summaries are calculated from total makes and attempts in the selected game log. Missing data is shown as unavailable.
-
-The player profile, log, and shot data use the same free unofficial ESPN feeds and caching layer as Phase 4. Availability and historical coverage can vary. No paid API key is required.
-
-## Phase 4 — NBA data integration
-
-The game center, scores, standings, team statistics, player statistics, and game box scores now use ESPN’s public NBA JSON feeds. No API key, paid subscription, or credential setup is required for this integration. The endpoints are unofficial and have no guaranteed availability or usage rights for redistribution. See [provider research](docs/data-providers.md) for limitations and alternatives.
-
-The server adapter caches responses, coalesces concurrent requests, limits upstream requests per process, and respects `Retry-After` on HTTP 429. It can serve explicitly marked stale data during temporary failures. The browser refreshes today’s scoreboard and game details every minute while visible. Cache and rate-limit state are process-local.
-
-## Phase 3 — Odds calculator
-
-The [odds calculator](http://localhost:3000/odds/calculator) runs entirely in the browser. It includes format conversion, implied probability, parlay returns, expected value, payout, and bookmaker overround tools.
-
-The reusable functions in `src/lib/odds/calculations.ts` accept finite values and validate their domains. Decimal odds must exceed 1, American odds must have an absolute value of at least 100, and fractional odds use positive whole numbers. Fractional conversions are approximated with a denominator of at most 1,000. Expected value uses a supplied probability between 0 and 1. Parlay multiplication assumes independent legs. Overround is the sum of implied probabilities minus 1, and no-vig probabilities use proportional normalization.
-
-## Phase 2 — NBA dashboard
-
-Browse dates, filter the full scoreboard, and open individual game pages for period scores. All times are displayed in Eastern Time. Phase 4 replaced the original simulated slate with the public feed.
-
-Team logo assets are served locally from `public/teams` and originate from the NBA CDN. Team names and logos belong to their respective owners.
-
-Phase 1 established the frontend shell and visual system. Phase 8 adds the standalone MCP server.
-
-## Getting started
-
-Use Node.js 22.12 or newer and npm. The test command uses Node’s TypeScript stripping support.
+Use Node.js 22.12 or newer and npm.
 
 ~~~bash
-npm install
+npm ci
 npm run dev
 ~~~
 
-Open [http://localhost:3000](http://localhost:3000). The design system is available at [http://localhost:3000/design-system](http://localhost:3000/design-system).
+Open [http://localhost:3000](http://localhost:3000). The public ESPN feed works without an API key. The web app can run without PostgreSQL or Redis for a basic local preview.
 
-## Project checks
+### Local infrastructure
+
+For shared caching, persistent snapshots and scheduled updates, install Docker Compose and run the included services.
+
+~~~bash
+cp .env.example .env.local
+npm run infra:up
+npm run db:deploy
+npm run dev
+~~~
+
+On PowerShell, use `Copy-Item .env.example .env.local` for the copy step. Run the worker in another terminal:
+
+~~~bash
+npm run worker
+~~~
+
+The example environment uses PostgreSQL on port 15432 and Redis on port 16379. To run the web app, worker, database, cache and MCP server together in containers:
+
+~~~bash
+docker compose --profile app up -d --build
+~~~
+
+The web app is available at [http://localhost:3000](http://localhost:3000). The Compose MCP service is reachable within the Compose network. Stop the stack with `docker compose down`. Named volumes are retained.
+
+## Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection for Prisma, snapshots and job history |
+| `REDIS_URL` | Shared cache, request counters and BullMQ queue |
+| `ODDS_API_KEY` | Optional The Odds API key for multi-bookmaker comparisons |
+| `COURTSIDE_API_URL` | Base URL of the running web app for the standalone MCP server |
+
+The default ESPN integration needs no key. The optional multi-bookmaker provider requires an account and may consume credits. See [odds provider notes](docs/odds-providers.md) for setup and limitations.
+
+## MCP server
+
+The server exposes eight read-only NBA tools over stdio and Streamable HTTP, along with resources and prompts. With the web app running, build and start the HTTP server in another terminal:
+
+~~~bash
+npm --prefix mcp-server ci
+npm --prefix mcp-server run build
+npm --prefix mcp-server run http
+~~~
+
+The default endpoint is `http://127.0.0.1:3100/mcp`. See the [MCP server guide](mcp-server/README.md) for client configuration, Inspector examples and deployment instructions.
+
+## Checks
 
 ~~~bash
 npm run lint
 npm test
 npm run build
+npm --prefix mcp-server test
 ~~~
+
+Infrastructure integration tests require the local database, Redis and applied migrations.
+
+~~~bash
+npm run test:integration
+~~~
+
+## Deployment
+
+The web app can run on Vercel or a Node.js container host. For a full deployment, provide production PostgreSQL and Redis connections, run `npm run db:deploy` as a release step, and run `npm run worker` as a continuously running background service. The standalone MCP server can be deployed separately with `COURTSIDE_API_URL` pointing to the deployed web app.
+
+The Compose configuration is intended for local development. See [backend infrastructure and deployment](docs/backend-infrastructure.md) for operations and health checks.
+
+## Data sources and limitations
+
+Courtside uses unofficial public ESPN endpoints for NBA data. Availability, historical coverage and prices can change. Odds may be delayed or reflect closing prices, and the default feed often contains one bookmaker. Public access does not grant redistribution rights. Review provider terms before public or commercial use.
+
+- [NBA data provider research](docs/data-providers.md)
+- [Odds provider research](docs/odds-providers.md)
 
 ## Project structure
 
 ~~~text
 src/
-  app/                 Next.js routes, root layout, and global styles
-    developers/        MCP tools and setup guide
-    games/[id]/        Individual game details
-    api/nba/           NBA data route
-    standings/         Conference standings
-    statistics/        Team and player statistics
-    odds/              Standalone calculator
-    scores/            Filterable daily scoreboard
-    design-system/     Visual tokens and component examples
-  components/          Shared application components
-    nba/               Scoreboard, game cards, and fixture components
-    odds/              Calculator interface
-    ui/                Customized shadcn/ui primitives
-  lib/                 Shared configuration and utilities
-    nba/               Data service, ESPN adapters, and shared types
-    odds/              Pure calculation functions
-mcp-server/            Independently deployable TypeScript MCP server
+  app/                 Next.js pages, API routes and styles
+  components/          Reusable UI, NBA views and odds tools
+  lib/nba/             NBA feed adapters and data services
+  lib/odds/            Odds calculations and market analysis
+  lib/infra/           Database, caching and operations
+  workers/             Scheduled data ingestion
+mcp-server/            Standalone TypeScript MCP server
+prisma/                Database schema and migrations
+tests/                 Application and infrastructure tests
+docs/                  Architecture and provider notes
 ~~~
-
-## Conventions
-
-- Keep routes and layouts in `src/app`. Prefer Server Components for static content and introduce Client Components where interaction requires them.
-- Put reusable application components in `src/components` and reusable UI primitives in `src/components/ui`.
-- Use Lucide for interface icons and semantic CSS variables for colours. Global tokens live in `src/app/globals.css`.
-- Use TypeScript, the `@/` import alias, and descriptive kebab-case filenames.
-- Keep navigation definitions in `src/lib/workspace.ts`.
-
-## Product sequence
-
-1. **Foundation** — shared layouts, responsive navigation, design tokens, and UI primitives.
-2. **Dashboard** — build the schedule and game views with mock data.
-3. **Odds** — tested format conversions and probability calculations.
-4. **NBA integration** — connect scores, standings, and team and player statistics to the free public feed.
-5. **Analytics** — player profiles, historical logs, trends, team comparisons, and game shot charts.
-6. **Odds data** — compare available markets and calculate implied probabilities.
-7. **Infrastructure** — PostgreSQL, Redis, scheduled updates, and observability.
-8. **MCP** — expose shared data capabilities to AI applications through a standalone server.
-
-Each later phase should define its data contracts, acceptance criteria, and verification before implementation.

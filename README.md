@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Courtside
 
-## Getting Started
+Courtside is an NBA analytics workspace for scores, statistics, odds calculations, and AI application integrations through MCP.
 
-First, run the development server:
+## Phase 2 — NBA dashboard
 
-```bash
+The game center and scores page use a fixed, simulated December 2026 slate. Browse dates, filter the full scoreboard, and open individual game pages for period scores. All times are displayed in Eastern Time. No live data provider is connected.
+
+Team logo assets are served locally from `public/teams` and originate from the NBA CDN. Team names and logos belong to their respective owners.
+
+Phase 1 established the frontend shell and visual system. Statistics, odds calculations, and the MCP server remain planned.
+
+## Getting started
+
+Use Node.js 20.9 or newer and npm.
+
+~~~bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+~~~
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). The design system is available at [http://localhost:3000/design-system](http://localhost:3000/design-system).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+~~~bash
+npm run lint
+npm run build
+~~~
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+~~~text
+src/
+  app/                 Next.js routes, root layout, and global styles
+    [section]/         Planned product area previews
+    games/[id]/        Individual game details
+    scores/            Filterable daily scoreboard
+    design-system/     Visual tokens and component examples
+  components/          Shared application components
+    nba/               Scoreboard, game cards, and fixture components
+    ui/                Customized shadcn/ui primitives
+  lib/                 Shared configuration and utilities
+    nba/               Typed mock games and score helpers
+~~~
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Conventions
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Keep routes and layouts in `src/app`. Prefer Server Components for static content and introduce Client Components where interaction requires them.
+- Put reusable application components in `src/components` and reusable UI primitives in `src/components/ui`.
+- Use Lucide for interface icons and semantic CSS variables for colours. Global tokens live in `src/app/globals.css`.
+- Use TypeScript, the `@/` import alias, and descriptive kebab-case filenames.
+- Keep product area definitions in `src/lib/workspace.ts` until those areas need their own domain modules.
 
-## Deploy on Vercel
+## Product sequence
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. **Foundation** — shared layouts, responsive navigation, design tokens, and UI primitives.
+2. **Dashboard** — build the schedule and game views with mock data.
+3. **Statistics** — add team and player metrics with comparable views.
+4. **Odds** — add tested format conversions and probability calculations.
+5. **MCP** — expose shared data capabilities to AI applications.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Each later phase should define its data contracts, acceptance criteria, and verification before implementation.

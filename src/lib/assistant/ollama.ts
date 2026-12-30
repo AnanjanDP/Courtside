@@ -46,8 +46,11 @@ export function createModel(messages: ChatMessage[], tools: AssistantTool[], fet
       try {
         const response = await fetcher(endpoint, {
           method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
-          body: JSON.stringify({ model: process.env.OLLAMA_MODEL ?? "qwen3:4b", messages: history, tools: functions, stream: false }),
-          signal: AbortSignal.timeout(120000),
+          body: JSON.stringify({
+            model: process.env.OLLAMA_MODEL ?? "qwen3:4b", messages: history, tools: functions,
+            stream: false, think: false, options: { num_ctx: 8192, num_predict: 768 },
+          }),
+          signal: AbortSignal.timeout(180000),
         });
         if (!response.ok) throw new Error("Ollama returned an error.");
         reply = replySchema.parse(await response.json());
@@ -60,7 +63,7 @@ export function createModel(messages: ChatMessage[], tools: AssistantTool[], fet
           ? call.function.arguments : JSON.stringify(call.function.arguments) };
       });
       history.push({ ...message, role: "assistant" });
-      if (!calls.length && nextId === 0 && !retried) {
+      if (!calls.length && tools.length && nextId === 0 && !retried) {
         retried = true;
         history.push({ role: "user", content: "Retrieve supporting Courtside data using the available tools before answering." });
         continue;

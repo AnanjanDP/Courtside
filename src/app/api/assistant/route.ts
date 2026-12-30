@@ -2,6 +2,7 @@ import { chatRequest } from "@/lib/assistant/contracts";
 import { connectCourtside } from "@/lib/assistant/mcp";
 import { runAssistant } from "@/lib/assistant/agent";
 import { createModel, LocalModelError } from "@/lib/assistant/ollama";
+import { prepareComparison } from "@/lib/assistant/comparison";
 import { withOperations } from "@/lib/infra/operations";
 import { distributedCount } from "@/lib/infra/feed-store";
 
@@ -36,7 +37,10 @@ const handle = withOperations("assistant", async (request) => {
   try { connection = await connectCourtside(); }
   catch { return json({ error: "Courtside MCP is unavailable. Start the MCP HTTP server and try again." }, 503); }
   try {
-    const answer = await runAssistant(connection, createModel(parsed.data.messages, connection.tools));
+    const comparison = await prepareComparison(parsed.data.messages.at(-1)!.content, connection);
+    if (comparison) return json(comparison);
+    const model = createModel(parsed.data.messages, connection.tools);
+    const answer = await runAssistant(connection, model);
     return json(answer);
   } catch (error) {
     if (error instanceof LocalModelError) return json({ error: "Ollama is unavailable. Start Ollama and install the configured model." }, 503);

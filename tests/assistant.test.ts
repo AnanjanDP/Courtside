@@ -5,6 +5,7 @@ import { chatRequest } from "../src/lib/assistant/contracts";
 import type { ToolConnection } from "../src/lib/assistant/mcp";
 import { mapPlayerSearch } from "../src/lib/nba/espn-adapter";
 import { createModel, LocalModelError } from "../src/lib/assistant/ollama";
+import { prepareComparison } from "../src/lib/assistant/comparison";
 
 test("player lookup maps only NBA players", () => {
   assert.deepEqual(mapPlayerSearch({ items: [
@@ -79,4 +80,24 @@ test("Ollama adapter sends tool results into the next chat turn", async () => {
 test("Ollama failures are reported without a key", async () => {
   const model = createModel([{ role: "user", content: "Live games?" }], [], async () => new Response("", { status: 503 }));
   await assert.rejects(() => model(), LocalModelError);
+});
+
+test("last-five comparisons prefetch matching players and their game logs", async () => {
+  const connection: ToolConnection = {
+    tools: [],
+    async call(name, args) {
+      const data = name === "search_players"
+        ? { data: [{ id: args.query === "Luka Doncic" ? "1" : "2", name: args.query }] }
+        : { summary: { games: 1 }, gameLog: { data: [{ date: "2026-12-30", opponent: "BOS",
+          points: args.player_id === "1" ? 30 : 20, rebounds: 5, assists: 4 }], updatedAt: "2026-12-30", stale: false } };
+      return { text: JSON.stringify(data), failed: false };
+    },
+    async close() {},
+  };
+  const result = await prepareComparison("Compare Luka Doncic and Shai Gilgeous-Alexander over their last five games.", connection);
+  assert.equal(result?.sources.length, 2);
+  assert.match(result!.answer, /latest 5 available games/);
+  assert.match(result!.answer, /Luka Doncic averages 10.0 more points/);
+  assert.equal(await prepareComparison("Compare Luka Doncic and Shai Gilgeous-Alexander over their last five games including shooting percentages.", connection), null);
+  assert.equal(await prepareComparison("Summarise live games", connection), null);
 });

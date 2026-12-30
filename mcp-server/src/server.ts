@@ -19,6 +19,10 @@ async function toolResult(work: () => Promise<unknown>) {
 export function createCourtsideServer(client = new CourtsideClient()) {
   const server = new McpServer({ name: "courtside-nba", version: "1.0.0" });
   const annotations = { readOnlyHint: true, destructiveHint: false };
+  server.registerTool("search_players", {
+    description: "Find NBA players by name and return their ESPN IDs. Use this before requesting player statistics.",
+    inputSchema: z.object({ query: z.string().trim().min(2).max(80) }), annotations,
+  }, ({ query }) => toolResult(() => client.nba("player-search", { query })));
   server.registerTool("get_live_scores", {
     description: "Get NBA games currently live on the Eastern Time date. Includes scores, status and feed freshness.",
     inputSchema: z.object({}), annotations,
@@ -55,8 +59,9 @@ export function createCourtsideServer(client = new CourtsideClient()) {
       client.nba<unknown>("player-profile", { player: player_id }),
       client.nba<LogGame[]>("player-log", { player: player_id, ...(season ? { season: String(season) } : {}) }),
     ]);
-    return { profile, season: season ?? "current", summary: summarizeLog(log.data),
-      gameLog: { ...log, data: log.data.filter((game) => game.seasonType.includes("Regular Season")).slice(0, limit) } };
+    const games = log.data.filter((game) => game.seasonType.includes("Regular Season")).slice(0, limit);
+    return { profile, season: season ?? "current", summary: summarizeLog(games),
+      gameLog: { ...log, data: games } };
   }));
   server.registerTool("get_team_stats", {
     description: "Get current season NBA team statistics by ESPN team ID. Use get_standings to discover IDs.",

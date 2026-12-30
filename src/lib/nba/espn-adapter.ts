@@ -16,6 +16,15 @@ function requireList(value: unknown, label: string) {
   return value as unknown[];
 }
 
+export function mapPlayerSearch(value: unknown) {
+  return requireList(obj(value).items, "player search").map(obj)
+    .filter((item) => item.type === "player" && item.league === "nba" && /^\d{1,12}$/.test(str(item.id)))
+    .slice(0, 10).map((item) => ({
+      id: str(item.id), name: str(item.displayName),
+      team: str(obj(list(item.teamRelationships)[0]).displayName),
+    }));
+}
+
 export function mapTeam(value: unknown, record = ""): NbaTeam {
   const team = obj(value);
   const logos = list(team.logos);

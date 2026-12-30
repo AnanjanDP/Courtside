@@ -1,5 +1,5 @@
 import {
-  mapGameDetail, mapGameLog, mapPlayerProfile, mapPlayerStats, mapRoster, mapScoreboard, mapStandings, mapTeams, mapTeamStats,
+  mapGameDetail, mapGameLog, mapPlayerProfile, mapPlayerSearch, mapPlayerStats, mapRoster, mapScoreboard, mapStandings, mapTeams, mapTeamStats,
 } from "./espn-adapter.ts";
 import { isIsoDate, type ApiEnvelope } from "./types.ts";
 import {
@@ -54,6 +54,12 @@ function requestSpec(resource: string, params: URLSearchParams): RequestSpec {
       return { url: `${SITE}/teams/${numericId(params, "team", 3)}/roster`, ttl: 15 * minute, maxStale: 24 * 60 * minute, map: mapRoster };
     case "player-stats":
       return { url: `${WEB}/athletes/${numericId(params, "player", 10)}/overview`, ttl: 15 * minute, maxStale: 24 * 60 * minute, map: mapPlayerStats };
+    case "player-search": {
+      const query = (params.get("query") ?? "").trim();
+      if (query.length < 2 || query.length > 80 || !/^[\p{L}\p{M} .'-]+$/u.test(query)) throw new NbaServiceError("A valid player name is required.", 400);
+      const search = new URLSearchParams({ query, type: "player", sport: "basketball", league: "nba", limit: "10" });
+      return { url: `https://site.api.espn.com/apis/common/v3/search?${search}`, ttl: 60 * minute, maxStale: 24 * 60 * minute, map: mapPlayerSearch };
+    }
     case "player-profile":
       return { url: `${CORE}/athletes/${numericId(params, "player", 10)}`, ttl: 60 * minute, maxStale: 24 * 60 * minute, map: mapPlayerProfile };
     case "player-log": {

@@ -18,7 +18,8 @@ async function fixture() {
     const url = new URL(req.url ?? "/", "http://localhost");
     const resource = url.searchParams.get("resource");
     if (url.searchParams.get("id") === "999") { res.writeHead(503).end(); return; }
-    const data = resource === "scoreboard" ? [game, { ...game, id: "124", status: "upcoming" }]
+    const data = resource === "player-search" ? [{ id: "9", name: "Player", team: "Boston" }]
+      : resource === "scoreboard" ? [game, { ...game, id: "124", status: "upcoming" }]
       : resource === "game" ? { game, box: [], shots: [] }
       : resource === "standings" ? [{ name: "Eastern Conference", entries: [] }]
       : resource === "player-profile" ? { id: "9", name: "Player" }
@@ -40,8 +41,10 @@ async function stop(server: Server) {
 async function exercise(client: Client) {
   const tools = await client.listTools();
   assert.deepEqual(tools.tools.map((tool) => tool.name).sort(), [
-    "get_live_scores", "get_game_details", "get_standings", "get_player_stats", "get_team_stats", "get_game_schedule", "get_odds",
+    "get_live_scores", "get_game_details", "get_standings", "get_player_stats", "get_team_stats", "get_game_schedule", "get_odds", "search_players",
   ].sort());
+  const search = await client.callTool({ name: "search_players", arguments: { query: "Player" } });
+  assert.equal((search.structuredContent as { data: { id: string }[] }).data[0].id, "9");
   const live = await client.callTool({ name: "get_live_scores", arguments: {} });
   assert.equal((live.structuredContent as { data: unknown[] }).data.length, 1);
   const player = await client.callTool({ name: "get_player_stats", arguments: { player_id: "9", limit: 1 } });

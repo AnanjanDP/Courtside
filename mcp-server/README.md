@@ -11,7 +11,7 @@ npm run build
 npm test
 ~~~
 
-The transport tests use a local fixture and exercise tools, resources, prompts, validation and errors over stdio and Streamable HTTP. With Courtside running, set `COURTSIDE_API_URL` if needed and run `npm run test:live` to call all seven tools against the live API. Set `MCP_HTTP_URL` to an MCP endpoint to run the same smoke test over HTTP.
+The transport tests use a local fixture and exercise tools, resources, prompts, validation and errors over stdio and Streamable HTTP. With Courtside running, set `COURTSIDE_API_URL` if needed and run `npm run test:live` to call all eight tools against the live API. Set `MCP_HTTP_URL` to an MCP endpoint to run the same smoke test over HTTP.
 
 ## Stdio
 
@@ -51,6 +51,7 @@ Connect an MCP client to `http://127.0.0.1:3100/mcp`. The process also serves `G
 
 | Tool | Arguments |
 | --- | --- |
+| `search_players` | `query` player name |
 | `get_live_scores` | None |
 | `get_game_schedule` | Optional `date` in YYYY-MM-DD and `status` |
 | `get_game_details` | `game_id`, optional `include_shots` |
@@ -59,7 +60,7 @@ Connect an MCP client to `http://127.0.0.1:3100/mcp`. The process also serves `G
 | `get_team_stats` | `team_id` |
 | `get_odds` | `game_id`, optional `source` and `market` |
 
-IDs are ESPN identifiers returned by Courtside. Successful calls return JSON text and structured content. Feed timestamps and stale indicators accompany results. The default odds source is ESPN. The optional `odds_api` source requires configuration on Courtside and can consume provider credits.
+IDs are ESPN identifiers returned by Courtside. Player summaries use the requested number of most recent regular-season games. Successful calls return JSON text and structured content. Feed timestamps and stale indicators accompany results. The default odds source is ESPN. The optional `odds_api` source requires configuration on Courtside and can consume provider credits.
 
 Resources include `courtside://nba/standings`, `courtside://nba/scores/today`, and the template `courtside://nba/games/{id}`. Prompts include `game_preview` and `team_comparison`.
 

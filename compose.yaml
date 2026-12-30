@@ -46,11 +46,25 @@ services:
       DATABASE_URL: postgresql://courtside:courtside@postgres:5432/courtside
       REDIS_URL: redis://redis:6379
       ODDS_API_KEY: ${ODDS_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
+      COURTSIDE_MCP_URL: http://mcp:3100/mcp
+      ASSISTANT_REQUESTS_PER_MINUTE: ${ASSISTANT_REQUESTS_PER_MINUTE:-10}
     depends_on:
       migrate:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+  mcp:
+    profiles: ["app"]
+    build: ./mcp-server
+    environment:
+      COURTSIDE_API_URL: http://web:3000
+      HOST: 0.0.0.0
+      PORT: 3100
+    depends_on:
+      web:
+        condition: service_started
   worker:
     profiles: ["app"]
     image: courtside-app:local

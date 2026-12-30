@@ -17,6 +17,7 @@ try {
     return result.structuredContent;
   };
   await call("get_live_scores");
+  await call("search_players", { query: "Luka Doncic" });
   const schedule = await call("get_game_schedule");
   await call("get_standings");
   await call("get_team_stats", { team_id: "13" });

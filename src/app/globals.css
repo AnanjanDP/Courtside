@@ -158,6 +158,15 @@ button { cursor: pointer; }
   .hero { grid-template-columns: 1fr 40%; }
   .hero-copy { padding-left: 28px; }
 }
+@media (min-width: 681px) and (max-width: 1120px) {
+  .header-inner { position: relative; }
+  .menu-toggle { display: inline-flex !important; }
+  .main-nav { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 5; padding: 10px 20px 16px; background: var(--card); border-bottom: 1px solid var(--border); box-shadow: 0 8px 16px #14243612; }
+  .main-nav.is-open { display: flex; flex-direction: column; gap: 0; }
+  .nav-link { min-height: 42px; padding: 0 10px; border-radius: 8px; }
+  .nav-link.active { background: var(--accent); }
+  .nav-link.active::after { display: none; }
+}
 @media (max-width: 680px) {
   .header-inner { min-height: 65px; position: relative; }
   .brand { font-size: 25px; }

@@ -8,6 +8,7 @@ import "./dashboard.css";
 import "./odds.css";
 import "./analytics.css";
 import "./markets.css";
+import "./assistant.css";
 
 export const metadata: Metadata = {
   title: { default: "Courtside | NBA Analytics", template: "%s | Courtside" },

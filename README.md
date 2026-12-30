@@ -2,9 +2,31 @@
 
 Courtside is an NBA analytics workspace for scores, statistics, odds calculations, and AI application integrations through MCP.
 
+## Phase 9 — AI basketball assistant
+
+Open [the assistant](http://localhost:3000/assistant) to compare players, summarise games and teams, and explain trends. The assistant calls the Courtside MCP server and links to the underlying data views.
+
+For local development, copy `.env.example` to `.env.local` and set `OPENAI_API_KEY` to your own server-side API key. Install the MCP dependencies and run the services in separate terminals.
+
+~~~bash
+npm ci
+npm --prefix mcp-server ci
+npm run dev
+~~~
+
+~~~bash
+npm run mcp:http
+~~~
+
+The default MCP endpoint is `http://localhost:3100/mcp`. Set `COURTSIDE_MCP_URL` if it runs elsewhere. `OPENAI_MODEL` defaults to `gpt-5-mini` and can be changed to a model available to your API project. `ASSISTANT_REQUESTS_PER_MINUTE` limits assistant requests per minute across instances when Redis is configured. The assistant is unavailable until the key and MCP service are configured.
+
+OpenAI API usage is billed separately from ChatGPT. Questions and retrieved statistics are sent to OpenAI when you submit. Check your API project’s billing settings before use. The included Compose app profile runs the web and MCP services together with PostgreSQL, Redis and the worker using `docker compose --profile app up --build`. Pass the API key through the environment or a local Compose `.env` file.
+
+Run `npm run test:assistant` for the assistant tests and `npm --prefix mcp-server test` for MCP transport tests. Model responses in automated tests are simulated and do not require a paid API key.
+
 ## Phase 8 — MCP server
 
-The independently deployable [TypeScript MCP server](mcp-server/README.md) exposes seven NBA tools, resources and prompts over stdio and Streamable HTTP. It reads from the Courtside API. Build and test it in `mcp-server` using `npm ci`, `npm run build` and `npm test`.
+The independently deployable [TypeScript MCP server](mcp-server/README.md) exposes eight NBA tools, resources and prompts over stdio and Streamable HTTP. It reads from the Courtside API. Build and test it in `mcp-server` using `npm ci`, `npm run build` and `npm test`.
 
 ## Phase 7 — Backend infrastructure
 

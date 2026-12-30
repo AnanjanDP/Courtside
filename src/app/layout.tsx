@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Brand } from "@/components/brand";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import "./globals.css";
@@ -15,7 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <Navbar />
+        <Suspense fallback={<header className="site-header"><div className="header-inner"><Brand /></div></header>}><Navbar /></Suspense>
         <main id="main-content" className="site-main">{children}</main>
         <Footer />
       </body>

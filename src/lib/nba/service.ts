@@ -1,0 +1,111 @@
+import {
+  mapGameDetail, mapPlayerStats, mapRoster, mapScoreboard, mapStandings, mapTeams, mapTeamStats,
+} from "./espn-adapter.ts";
+import { isIsoDate, type ApiEnvelope } from "./types.ts";
+
+const SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
+const WEB = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba";
+const STANDINGS = "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings";
+
+type RequestSpec = { url: string; ttl: number; maxStale: number; map: (value: unknown) => unknown };
+type CacheEntry = { data: unknown; time: number };
+const cache = new Map<string, CacheEntry>();
+const pending = new Map<string, Promise<ApiEnvelope<unknown>>>();
+let requestTimes: number[] = [];
+let blockedUntil = 0;
+
+export class NbaServiceError extends Error {
+  status: number;
+  retryAfter?: number;
+
+  constructor(message: string, status = 503, retryAfter?: number) {
+    super(message);
+    this.status = status;
+    this.retryAfter = retryAfter;
+  }
+}
+
+function numericId(params: URLSearchParams, name: string, max: number) {
+  const value = params.get(name) ?? "";
+  if (!new RegExp(`^\\d{1,${max}}$`).test(value)) throw new NbaServiceError(`A valid ${name} is required.`, 400);
+  return value;
+}
+
+function requestSpec(resource: string, params: URLSearchParams): RequestSpec {
+  const minute = 60_000;
+  switch (resource) {
+    case "scoreboard": {
+      const date = params.get("date") ?? "";
+      if (!isIsoDate(date)) throw new NbaServiceError("A valid date is required.", 400);
+      return { url: `${SITE}/scoreboard?dates=${date.replaceAll("-", "")}`, ttl: 30_000, maxStale: 15 * minute, map: mapScoreboard };
+    }
+    case "standings":
+      return { url: STANDINGS, ttl: 5 * minute, maxStale: 24 * 60 * minute, map: mapStandings };
+    case "teams":
+      return { url: `${SITE}/teams`, ttl: 60 * minute, maxStale: 24 * 60 * minute, map: mapTeams };
+    case "team-stats":
+      return { url: `${SITE}/teams/${numericId(params, "team", 3)}/statistics`, ttl: 15 * minute, maxStale: 24 * 60 * minute, map: mapTeamStats };
+    case "roster":
+      return { url: `${SITE}/teams/${numericId(params, "team", 3)}/roster`, ttl: 15 * minute, maxStale: 24 * 60 * minute, map: mapRoster };
+    case "player-stats":
+      return { url: `${WEB}/athletes/${numericId(params, "player", 10)}/overview`, ttl: 15 * minute, maxStale: 24 * 60 * minute, map: mapPlayerStats };
+    case "game":
+      return { url: `${SITE}/summary?event=${numericId(params, "id", 12)}`, ttl: 30_000, maxStale: 15 * minute, map: mapGameDetail };
+    default:
+      throw new NbaServiceError("Unknown NBA resource.", 400);
+  }
+}
+
+function envelope(entry: CacheEntry, stale: boolean): ApiEnvelope<unknown> {
+  return { data: entry.data, updatedAt: new Date(entry.time).toISOString(), stale };
+}
+
+function retrySeconds(header: string | null) {
+  if (!header) return 60;
+  const seconds = Number(header);
+  const delay = Number.isFinite(seconds) ? seconds : (Date.parse(header) - Date.now()) / 1000;
+  return Number.isFinite(delay) ? Math.max(1, Math.min(300, Math.ceil(delay))) : 60;
+}
+
+export async function getNbaResource(resource: string, params: URLSearchParams): Promise<ApiEnvelope<unknown>> {
+  const spec = requestSpec(resource, params);
+  const existing = cache.get(spec.url);
+  const age = existing ? Date.now() - existing.time : Infinity;
+  if (existing && age < spec.ttl) return envelope(existing, false);
+  const inFlight = pending.get(spec.url);
+  if (inFlight) return inFlight;
+
+  const task = (async () => {
+    try {
+      const now = Date.now();
+      requestTimes = requestTimes.filter((time) => now - time < 60_000);
+      if (blockedUntil > now || requestTimes.length >= 30) {
+        const until = Math.max(blockedUntil, requestTimes.length >= 30 ? requestTimes[0] + 60_000 : 0);
+        throw new NbaServiceError("The data feed is temporarily rate limited.", 429, Math.max(1, Math.ceil((until - now) / 1000)));
+      }
+      requestTimes.push(now);
+      const response = await fetch(spec.url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+      if (response.status === 429) {
+        const retryAfter = retrySeconds(response.headers.get("retry-after"));
+        blockedUntil = Date.now() + retryAfter * 1000;
+        throw new NbaServiceError("The data feed is temporarily rate limited.", 429, retryAfter);
+      }
+      if (!response.ok) throw new NbaServiceError("The NBA data feed is unavailable.");
+      const data = spec.map(await response.json());
+      const entry = { data, time: Date.now() };
+      if (cache.size >= 256 && !cache.has(spec.url)) cache.delete(cache.keys().next().value!);
+      cache.set(spec.url, entry);
+      return envelope(entry, false);
+    } catch (error) {
+      if (existing && Date.now() - existing.time < spec.maxStale) return envelope(existing, true);
+      if (error instanceof NbaServiceError) throw error;
+      throw new NbaServiceError("The NBA data feed is unavailable. Please try again.");
+    }
+  })();
+  pending.set(spec.url, task);
+  try {
+    return await task;
+  } finally {
+    pending.delete(spec.url);
+  }
+}

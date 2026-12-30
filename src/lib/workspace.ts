@@ -1,13 +1,6 @@
-import { BarChart3, Code2 } from "lucide-react";
+import { Code2 } from "lucide-react";
 
 export const workspaceModules = [
-  {
-    slug: "statistics",
-    title: "Statistics",
-    description: "Explore team and player performance through clear, comparable metrics.",
-    icon: BarChart3,
-    tone: "blue",
-  },
   {
     slug: "developers",
     title: "Developer tools",
@@ -20,6 +13,7 @@ export const workspaceModules = [
 export const navigation = [
   { href: "/", label: "Game center" },
   { href: "/scores", label: "Scores" },
+  { href: "/standings", label: "Standings" },
   { href: "/statistics", label: "Statistics" },
   { href: "/odds", label: "Odds" },
   { href: "/developers", label: "Developers" },

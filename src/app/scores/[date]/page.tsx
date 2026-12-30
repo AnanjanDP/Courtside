@@ -1,13 +1,15 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Scoreboard } from "@/components/nba/scoreboard";
-import { defaultDate, demoDates } from "@/lib/nba/mock-data";
+import { FeedLoading } from "@/components/nba/feed-state";
+import { isIsoDate } from "@/lib/nba/types";
 
-export function generateStaticParams() {
-  return demoDates.filter((date) => date !== defaultDate).map((date) => ({ date }));
+async function DatedContent({ params }: { params: Promise<{ date: string }> }) {
+  const { date } = await params;
+  if (!isIsoDate(date)) notFound();
+  return <Scoreboard key={date} mode="schedule" initialDate={date} />;
 }
 
-export default async function DatedScoresPage({ params }: { params: Promise<{ date: string }> }) {
-  const { date } = await params;
-  if (!demoDates.some((item) => item === date)) notFound();
-  return <Scoreboard key={date} mode="schedule" initialDate={date} />;
+export default function DatedScoresPage({ params }: { params: Promise<{ date: string }> }) {
+  return <Suspense fallback={<div className="page-container"><FeedLoading /></div>}><DatedContent params={params} /></Suspense>;
 }

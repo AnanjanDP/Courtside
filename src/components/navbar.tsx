@@ -26,7 +26,7 @@ export function Navbar() {
           ))}
         </nav>
         <div className="header-actions">
-          <span className="phase-pill"><span className="status-dot" /> Demo feed</span>
+          <span className="phase-pill"><span className="status-dot" /> Public feed</span>
           <Button className="menu-toggle" variant="ghost" size="icon" aria-label={open ? "Close navigation" : "Open navigation"}
             aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>
             {open ? <X size={21} /> : <Menu size={21} />}

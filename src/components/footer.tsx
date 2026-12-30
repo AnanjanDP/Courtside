@@ -9,7 +9,7 @@ export function Footer() {
         <div className="footer-links">
           <Link href="/design-system">Design system</Link>
           <Link href="/developers">Developers</Link>
-          <span>Demo workspace</span>
+          <span>Data via ESPN</span>
         </div>
       </div>
     </footer>

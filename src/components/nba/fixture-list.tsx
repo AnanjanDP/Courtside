@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { ArrowUpRight, Clock3 } from "lucide-react";
-import type { Game } from "@/lib/nba/mock-data";
+import type { NbaGame } from "@/lib/nba/types";
 import { TeamLogo } from "@/components/nba/team-logo";
 
-export function FixtureList({ games }: { games: Game[] }) {
+export function FixtureList({ games }: { games: NbaGame[] }) {
   if (!games.length) return <div className="empty-panel">No upcoming fixtures for this date.</div>;
   return (
     <div className="fixture-list">

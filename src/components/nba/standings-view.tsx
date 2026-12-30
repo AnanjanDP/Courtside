@@ -1,0 +1,35 @@
+"use client";
+
+import { TeamLogo } from "@/components/nba/team-logo";
+import { FeedLoading, FeedNotice } from "@/components/nba/feed-state";
+import { useNbaResource } from "@/components/nba/use-nba-resource";
+import type { Conference } from "@/lib/nba/types";
+
+export function StandingsView() {
+  const feed = useNbaResource<Conference[]>("standings", {}, 300_000);
+  return (
+    <div className="page-container dashboard">
+      <div className="dashboard-heading"><div>
+        <div className="section-eyebrow"><span className="eyebrow-line" /> NBA · LEAGUE TABLE</div>
+        <h1>Standings</h1><p>Conference rankings and current team records.</p>
+      </div></div>
+      <div className="demo-notice"><span className="demo-notice-dot" /> ESPN public feed</div>
+      {feed.loading && <FeedLoading />}
+      <FeedNotice error={feed.error} stale={feed.response?.stale} retry={feed.retry} />
+      {feed.response?.data.map((conference) => (
+        <section className="quarter-panel standings-panel" key={conference.name}>
+          <h2>{conference.name}</h2>
+          <div className="table-scroll"><table>
+            <thead><tr><th>Team</th><th>W</th><th>L</th><th>PCT</th><th>GB</th><th>Streak</th></tr></thead>
+            <tbody>{conference.entries.map((entry, index) => (
+              <tr key={entry.team.id}>
+                <th scope="row"><span className="standing-team"><span className="standing-rank">{entry.seed ?? index + 1}</span><TeamLogo team={entry.team} size={30} /> {entry.team.city} {entry.team.name}</span></th>
+                <td>{entry.wins ?? "—"}</td><td>{entry.losses ?? "—"}</td><td>{entry.winPercent === null ? "—" : entry.winPercent.toFixed(3)}</td><td>{entry.gamesBehind}</td><td>{entry.streak}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        </section>
+      ))}
+    </div>
+  );
+}

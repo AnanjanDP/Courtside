@@ -1,0 +1,136 @@
+import { easternDate, type BoxTeam, type Conference, type GameDetail, type NbaGame, type NbaTeam, type Player, type PlayerStats, type Stat } from "./types.ts";
+
+type Obj = Record<string, unknown>;
+const obj = (value: unknown): Obj => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Obj : {};
+const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
+const str = (value: unknown, fallback = "") => typeof value === "string" || typeof value === "number" ? String(value) : fallback;
+const num = (value: unknown): number | null => {
+  if ((typeof value !== "number" && typeof value !== "string") || str(value).trim() === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+function requireList(value: unknown, label: string) {
+  if (!Array.isArray(value)) throw new Error(`Unexpected ${label} response.`);
+  return value as unknown[];
+}
+
+export function mapTeam(value: unknown, record = ""): NbaTeam {
+  const team = obj(value);
+  const logos = list(team.logos);
+  const abbreviation = str(team.abbreviation).toUpperCase();
+  return {
+    id: str(team.id), city: str(team.location), name: str(team.name, str(team.shortDisplayName)),
+    abbreviation, logo: str(team.logo, str(obj(logos[0]).href)), record: record || "—",
+  };
+}
+
+function mapCompetition(eventValue: unknown, competitionValue: unknown): NbaGame {
+  const event = obj(eventValue), competition = obj(competitionValue);
+  const competitors = list(competition.competitors).map(obj);
+  const home = competitors.find((item) => item.homeAway === "home");
+  const away = competitors.find((item) => item.homeAway === "away");
+  if (!home || !away || !str(event.id)) throw new Error("Unexpected game response.");
+  const status = obj(competition.status ?? event.status);
+  const statusType = obj(status.type);
+  const state = str(statusType.state);
+  const statusName = str(statusType.name);
+  const gameStatus = /POSTPONED|CANCEL|SUSPEND|DELAY/.test(statusName) ? "other"
+    : state === "in" ? "live" : state === "post" ? "final" : state === "pre" ? "upcoming" : "other";
+  const dateString = str(event.date, str(competition.date));
+  const date = new Date(dateString);
+  const validDate = Number.isFinite(date.getTime());
+  const record = (item: Obj) => str(obj(list(item.records)[0]).summary);
+  const quarters = (item: Obj) => list(item.linescores).map((line) => num(obj(line).value)).filter((n): n is number => n !== null);
+  return {
+    id: str(event.id), date: validDate ? easternDate(date) : "",
+    away: mapTeam(away.team, record(away)), home: mapTeam(home.team, record(home)),
+    status: gameStatus, statusDetail: str(statusType.shortDetail, str(statusType.description, "Unknown")),
+    venue: str(obj(competition.venue).fullName, "Venue TBD"),
+    time: validDate ? new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).format(date) : "TBD",
+    period: num(status.period) ?? 0, clock: str(status.displayClock),
+    awayScore: gameStatus === "upcoming" ? null : num(away.score),
+    homeScore: gameStatus === "upcoming" ? null : num(home.score),
+    awayQuarters: quarters(away), homeQuarters: quarters(home),
+  };
+}
+
+export function mapScoreboard(value: unknown): NbaGame[] {
+  return requireList(obj(value).events, "scoreboard").map((item) => {
+    const event = obj(item);
+    return mapCompetition(event, list(event.competitions)[0]);
+  });
+}
+
+export function mapStandings(value: unknown): Conference[] {
+  return requireList(obj(value).children, "standings").map((child) => {
+    const conference = obj(child);
+    const entries = requireList(obj(conference.standings).entries, "standings entries").map((entry) => {
+      const item = obj(entry);
+      const stats = list(item.stats).map(obj);
+      const stat = (name: string) => stats.find((s) => s.name === name);
+      return {
+        team: mapTeam(item.team, str(stat("overall")?.summary)),
+        seed: num(stat("playoffSeed")?.value),
+        wins: num(stat("wins")?.value), losses: num(stat("losses")?.value),
+        winPercent: num(stat("winPercent")?.value), gamesBehind: str(stat("gamesBehind")?.displayValue, "—"),
+        streak: str(stat("streak")?.displayValue, "—"),
+      };
+    }).sort((a, b) => (a.seed ?? Infinity) - (b.seed ?? Infinity) || (b.winPercent ?? -1) - (a.winPercent ?? -1));
+    return { name: str(conference.name), entries };
+  });
+}
+
+export function mapTeams(value: unknown): NbaTeam[] {
+  const sport = list(obj(value).sports)[0];
+  const league = list(obj(sport).leagues)[0];
+  return requireList(obj(league).teams, "teams").map((item) => mapTeam(obj(item).team));
+}
+
+export function mapTeamStats(value: unknown): Stat[] {
+  const raw = obj(obj(value).results).stats;
+  const groups = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? [raw] : null;
+  if (!groups) throw new Error("Unexpected team statistics response.");
+  return groups.flatMap((group) => list(obj(group).categories).flatMap((category) =>
+    list(obj(category).stats).map((entry) => {
+      const stat = obj(entry);
+      return { name: str(stat.name), label: str(stat.displayName, str(stat.name)), value: str(stat.displayValue, "—") };
+    }),
+  ));
+}
+
+export function mapRoster(value: unknown): Player[] {
+  return requireList(obj(value).athletes, "roster").map((entry) => {
+    const player = obj(entry);
+    return { id: str(player.id), name: str(player.displayName), position: str(obj(player.position).abbreviation), jersey: str(player.jersey) };
+  }).filter((player) => player.id && player.name);
+}
+
+export function mapPlayerStats(value: unknown): PlayerStats {
+  const statistics = obj(obj(value).statistics);
+  const names = list(statistics.names), labels = list(statistics.labels);
+  const splits = requireList(statistics.splits, "player statistics").map(obj);
+  const season = splits.find((split) => split.displayName === "Regular Season") ?? splits[0];
+  if (!season) return { season: "Season", stats: [] };
+  return {
+    season: str(season.displayName, "Season"),
+    stats: list(season.stats).map((value, index) => ({ name: str(names[index]), label: str(labels[index]), value: str(value, "—") })),
+  };
+}
+
+export function mapGameDetail(value: unknown): GameDetail {
+  const root = obj(value), header = obj(root.header);
+  const game = mapCompetition(header, list(header.competitions)[0]);
+  const box = list(obj(root.boxscore).players).map((group): BoxTeam => {
+    const teamGroup = obj(group);
+    const stats = obj(list(teamGroup.statistics)[0]);
+    return {
+      team: mapTeam(teamGroup.team), labels: list(stats.labels).map((item) => str(item)),
+      players: list(stats.athletes).map((entry) => {
+        const player = obj(entry), athlete = obj(player.athlete);
+        return { id: str(athlete.id), name: str(athlete.displayName), values: list(player.stats).map((item) => str(item, "—")) };
+      }),
+    };
+  }).filter((team) => team.team.id && team.labels.length);
+  return { game, box };
+}

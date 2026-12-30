@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, MapPin } from "lucide-react";
-import { type Game, type Team, teamScore } from "@/lib/nba/mock-data";
+import type { NbaGame, NbaTeam } from "@/lib/nba/types";
 import { TeamLogo } from "@/components/nba/team-logo";
 import { GameStatusBadge } from "@/components/nba/game-status";
 
@@ -18,8 +18,7 @@ function CourtLines() {
   );
 }
 
-function ScoreRow({ team, quarters, leading }: { team: Team; quarters?: number[]; leading: boolean }) {
-  const score = teamScore(quarters);
+function ScoreRow({ team, score, leading }: { team: NbaTeam; score: number | null; leading: boolean }) {
   return (
     <div className={`score-row ${leading ? "is-leading" : ""}`}>
       <span className="logo-tile"><TeamLogo team={team} size={48} /></span>
@@ -32,9 +31,8 @@ function ScoreRow({ team, quarters, leading }: { team: Team; quarters?: number[]
   );
 }
 
-export function GameCard({ game, featured = false, showDetails = true }: { game: Game; featured?: boolean; showDetails?: boolean }) {
-  const awayScore = teamScore(game.awayQuarters);
-  const homeScore = teamScore(game.homeQuarters);
+export function GameCard({ game, featured = false, showDetails = true }: { game: NbaGame; featured?: boolean; showDetails?: boolean }) {
+  const { awayScore, homeScore } = game;
   return (
     <article className={`score-card ${featured ? "score-card-featured" : ""}`}>
       {featured && <CourtLines />}
@@ -42,13 +40,13 @@ export function GameCard({ game, featured = false, showDetails = true }: { game:
         <div className="score-card-header">
           <div className="status-group">
             <GameStatusBadge game={game} />
-            <span className="game-clock">{game.status === "live" ? `Q${game.period} · ${game.clock}` : game.status === "final" ? (game.homeQuarters?.length === 5 ? "OT" : "Full time") : `${game.time} ET`}</span>
+            <span className="game-clock">{game.status === "live" ? `${game.period > 4 ? `OT${game.period - 4}` : `Q${game.period}`} · ${game.clock}` : game.status === "final" ? (game.homeQuarters.length > 4 ? "OT" : "Full time") : game.status === "other" ? game.statusDetail : `${game.time} ET`}</span>
           </div>
           <span className="venue"><MapPin size={14} aria-hidden="true" /> {game.venue}</span>
         </div>
         <div className="score-rows">
-          <ScoreRow team={game.away} quarters={game.awayQuarters} leading={awayScore !== undefined && homeScore !== undefined && awayScore > homeScore} />
-          <ScoreRow team={game.home} quarters={game.homeQuarters} leading={awayScore !== undefined && homeScore !== undefined && homeScore > awayScore} />
+          <ScoreRow team={game.away} score={awayScore} leading={awayScore !== null && homeScore !== null && awayScore > homeScore} />
+          <ScoreRow team={game.home} score={homeScore} leading={awayScore !== null && homeScore !== null && homeScore > awayScore} />
         </div>
         <div className="score-card-footer">
           <span>Regular season</span>

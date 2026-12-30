@@ -2,6 +2,12 @@
 
 Courtside is an NBA analytics workspace for scores, statistics, odds calculations, and AI application integrations through MCP.
 
+## Phase 4 — NBA data integration
+
+The game center, scores, standings, team statistics, player statistics, and game box scores now use ESPN’s public NBA JSON feeds. No API key, paid subscription, or credential setup is required for this integration. The endpoints are unofficial and have no guaranteed availability or usage rights for redistribution. See [provider research](docs/data-providers.md) for limitations and alternatives.
+
+The server adapter caches responses, coalesces concurrent requests, limits upstream requests per process, and respects `Retry-After` on HTTP 429. It can serve explicitly marked stale data during temporary failures. The browser refreshes today’s scoreboard and game details every minute while visible. Cache and rate-limit state are process-local.
+
 ## Phase 3 — Odds calculator
 
 The [odds workspace](http://localhost:3000/odds) runs entirely in the browser. It includes format conversion, implied probability, parlay returns, expected value, payout, and bookmaker overround tools.
@@ -10,11 +16,11 @@ The reusable functions in `src/lib/odds/calculations.ts` accept finite values an
 
 ## Phase 2 — NBA dashboard
 
-The game center and scores page use a fixed, simulated December 2026 slate. Browse dates, filter the full scoreboard, and open individual game pages for period scores. All times are displayed in Eastern Time. No live data provider is connected.
+Browse dates, filter the full scoreboard, and open individual game pages for period scores. All times are displayed in Eastern Time. Phase 4 replaced the original simulated slate with the public feed.
 
 Team logo assets are served locally from `public/teams` and originate from the NBA CDN. Team names and logos belong to their respective owners.
 
-Phase 1 established the frontend shell and visual system. Statistics and the MCP server remain planned.
+Phase 1 established the frontend shell and visual system. The MCP server remains planned.
 
 ## Getting started
 
@@ -42,6 +48,9 @@ src/
   app/                 Next.js routes, root layout, and global styles
     [section]/         Planned product area previews
     games/[id]/        Individual game details
+    api/nba/           NBA data route
+    standings/         Conference standings
+    statistics/        Team and player statistics
     odds/              Standalone calculator
     scores/            Filterable daily scoreboard
     design-system/     Visual tokens and component examples
@@ -50,7 +59,7 @@ src/
     odds/              Calculator interface
     ui/                Customized shadcn/ui primitives
   lib/                 Shared configuration and utilities
-    nba/               Typed mock games and score helpers
+    nba/               Data service, ESPN adapters, and shared types
     odds/              Pure calculation functions
 ~~~
 
@@ -67,7 +76,7 @@ src/
 1. **Foundation** — shared layouts, responsive navigation, design tokens, and UI primitives.
 2. **Dashboard** — build the schedule and game views with mock data.
 3. **Odds** — tested format conversions and probability calculations.
-4. **Statistics** — add team and player metrics with comparable views.
+4. **NBA integration** — connect scores, standings, and team and player statistics to the free public feed.
 5. **MCP** — expose shared data capabilities to AI applications.
 
 Each later phase should define its data contracts, acceptance criteria, and verification before implementation.

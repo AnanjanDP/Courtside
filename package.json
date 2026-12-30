@@ -16,12 +16,10 @@
     "worker": "tsx src/workers/ingestion.ts",
     "mcp:http": "npm --prefix mcp-server run dev:http",
     "test:integration": "tsx --test tests/infra.integration.ts",
-    "test:assistant": "tsx --test tests/assistant.test.ts",
     "infra:up": "docker compose up -d postgres redis",
     "infra:down": "docker compose down"
   },
   "dependencies": {
-    "@modelcontextprotocol/client": "^2.6.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@radix-ui/react-slot": "^1.5.6",
@@ -36,8 +34,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "^3.7.3",
-    "tw-animate-css": "^1.5.0",
-    "zod": "^4.6.7"
+    "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

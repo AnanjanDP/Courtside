@@ -46,10 +46,6 @@ services:
       DATABASE_URL: postgresql://courtside:courtside@postgres:5432/courtside
       REDIS_URL: redis://redis:6379
       ODDS_API_KEY: ${ODDS_API_KEY:-}
-      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
-      COURTSIDE_MCP_URL: http://mcp:3100/mcp
-      ASSISTANT_REQUESTS_PER_MINUTE: ${ASSISTANT_REQUESTS_PER_MINUTE:-10}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -65,11 +61,6 @@ services:
     depends_on:
       web:
         condition: service_started
-  ollama:
-    profiles: ["ai"]
-    image: ollama/ollama:latest
-    volumes:
-      - ollama-data:/root/.ollama
   worker:
     profiles: ["app"]
     image: courtside-app:local
@@ -86,4 +77,3 @@ services:
 volumes:
   postgres-data:
   redis-data:
-  ollama-data:

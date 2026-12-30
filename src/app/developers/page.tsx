@@ -4,6 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = { title: "Developer tools" };
 
 const tools = [
+  ["search_players", "Find NBA players by name and retrieve their ESPN IDs."],
   ["get_live_scores", "Live NBA scores for today."],
   ["get_game_schedule", "Fixtures and results by date."],
   ["get_game_details", "Game scores, box scores and optional shot locations."],

@@ -2,44 +2,6 @@
 
 Courtside is an NBA analytics workspace for scores, statistics, odds calculations, and AI application integrations through MCP.
 
-## Phase 9 — AI basketball assistant
-
-Open [the assistant](http://localhost:3000/assistant) to compare players, summarise games and teams, and explain trends. The assistant calls the Courtside MCP server and links to the underlying data views.
-
-The assistant uses a local [Ollama](https://ollama.com/) model. No OpenAI key is required. Install Ollama and download the default tool-capable model before starting the app.
-
-~~~bash
-ollama pull qwen3:4b
-ollama serve
-~~~
-
-If Ollama is already running, skip `ollama serve`. Model downloads require disk space and inference uses local CPU or GPU resources.
-
-For local development, install the MCP dependencies and run the services in separate terminals.
-
-~~~bash
-npm ci
-npm --prefix mcp-server ci
-npm run dev
-~~~
-
-~~~bash
-npm run mcp:http
-~~~
-
-The default MCP endpoint is `http://localhost:3100/mcp`. Set `COURTSIDE_MCP_URL` if it runs elsewhere. `OLLAMA_URL` defaults to `http://localhost:11434` and `OLLAMA_MODEL` defaults to `qwen3:4b`. Choose another locally installed model with tool-calling support if preferred. `ASSISTANT_REQUESTS_PER_MINUTE` limits assistant requests per minute across instances when Redis is configured.
-
-For an all-container setup, start both Compose profiles and download the model into the persistent Ollama volume.
-
-~~~bash
-docker compose --profile app --profile ai up -d --build
-docker compose --profile ai exec ollama ollama pull qwen3:4b
-~~~
-
-Compose defaults to `http://ollama:11434`. To use Ollama running on the host instead, set `OLLAMA_URL=http://host.docker.internal:11434` in the Compose environment and start only the app profile.
-
-Run `npm run test:assistant` for the assistant tests and `npm --prefix mcp-server test` for MCP transport tests. Model responses in automated tests are simulated.
-
 ## Phase 8 — MCP server
 
 The independently deployable [TypeScript MCP server](mcp-server/README.md) exposes eight NBA tools, resources and prompts over stdio and Streamable HTTP. It reads from the Courtside API. Build and test it in `mcp-server` using `npm ci`, `npm run build` and `npm test`.

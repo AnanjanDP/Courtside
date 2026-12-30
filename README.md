@@ -2,6 +2,12 @@
 
 Courtside is an NBA analytics workspace for scores, statistics, odds calculations, and AI application integrations through MCP.
 
+## Phase 7 — Backend infrastructure
+
+Courtside now supports PostgreSQL with Prisma, Redis-backed caching and request limits, and a separate BullMQ worker for scheduled updates. Health, metrics, structured logs, migrations, and local Docker Compose services are included. The public app does not currently require accounts.
+
+See [backend infrastructure and deployment](docs/backend-infrastructure.md) for setup, monitoring, and verification. Without database and Redis configuration, the app can still run with process-local caching. Production readiness requires both services and the worker.
+
 ## Phase 6 — Market dashboard
 
 Open [Market dashboard](http://localhost:3000/markets) from the odds calculator to compare available NBA moneylines, spreads and totals. Each complete market shows implied and proportionally normalized no-vig probabilities and bookmaker overround. Enter an independent probability to calculate the edge and expected return per unit staked.

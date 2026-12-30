@@ -1,6 +1,8 @@
 import { getNbaResource, NbaServiceError } from "@/lib/nba/service";
+import { withOperations } from "@/lib/infra/operations";
+import { connection } from "next/server";
 
-export async function GET(request: Request) {
+const handle = withOperations("nba", async (request: Request) => {
   const params = new URL(request.url).searchParams;
   try {
     const result = await getNbaResource(params.get("resource") ?? "", params);
@@ -12,4 +14,9 @@ export async function GET(request: Request) {
       headers: { "Cache-Control": "no-store", ...(failure.retryAfter ? { "Retry-After": String(failure.retryAfter) } : {}) },
     });
   }
+});
+
+export async function GET(request: Request) {
+  await connection();
+  return handle(request);
 }

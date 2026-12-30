@@ -1,6 +1,8 @@
 import { getOddsApiBoard, oddsApiStatus } from "@/lib/odds/odds-api";
+import { withOperations } from "@/lib/infra/operations";
+import { connection } from "next/server";
 
-export async function GET(request: Request) {
+const handle = withOperations("markets", async (request: Request) => {
   const resource = new URL(request.url).searchParams.get("resource");
   if (resource !== "status" && resource !== "odds-api") {
     return Response.json({ error: "Unknown market resource." }, { status: 400 });
@@ -13,4 +15,9 @@ export async function GET(request: Request) {
       status: 503, headers: { "Cache-Control": "no-store" },
     });
   }
+});
+
+export async function GET(request: Request) {
+  await connection();
+  return handle(request);
 }

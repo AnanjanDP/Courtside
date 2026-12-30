@@ -2,6 +2,10 @@ import {
   mapGameDetail, mapGameLog, mapPlayerProfile, mapPlayerStats, mapRoster, mapScoreboard, mapStandings, mapTeams, mapTeamStats,
 } from "./espn-adapter.ts";
 import { isIsoDate, type ApiEnvelope } from "./types.ts";
+import {
+  acquireFeedLock, distributedCount, readSharedFeed, readSnapshot, releaseFeedLock,
+  writeSharedFeed, writeSnapshot, type StoredFeed,
+} from "../infra/feed-store.ts";
 
 const SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
 const WEB = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba";
@@ -71,6 +75,10 @@ function envelope(entry: CacheEntry, stale: boolean): ApiEnvelope<unknown> {
   return { data: entry.data, updatedAt: new Date(entry.time).toISOString(), stale };
 }
 
+export function feedStorageKey(resource: string, params: URLSearchParams) {
+  return `${resource}:${requestSpec(resource, params).url}`;
+}
+
 function retrySeconds(header: string | null) {
   if (!header) return 60;
   const seconds = Number(header);
@@ -87,12 +95,38 @@ export async function getNbaResource(resource: string, params: URLSearchParams):
   if (inFlight) return inFlight;
 
   const task = (async () => {
+    const key = `${resource}:${spec.url}`;
+    let fallback: StoredFeed | null = existing ?? null;
+    let lock = "unavailable";
     try {
+      const shared = await readSharedFeed(key);
+      if (shared && (!fallback || shared.time > fallback.time)) fallback = shared;
+      if (fallback && Date.now() - fallback.time < spec.ttl) {
+        cache.set(spec.url, fallback);
+        return envelope(fallback, false);
+      }
+      lock = await acquireFeedLock(key);
+      if (lock === "busy") {
+        const deadline = Date.now() + 10_500;
+        while (Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 150));
+          const refreshed = await readSharedFeed(key);
+          if (refreshed && Date.now() - refreshed.time < spec.ttl) {
+            cache.set(spec.url, refreshed);
+            return envelope(refreshed, false);
+          }
+        }
+        throw new NbaServiceError("The NBA feed refresh is in progress.");
+      }
       const now = Date.now();
       requestTimes = requestTimes.filter((time) => now - time < 60_000);
       if (blockedUntil > now || requestTimes.length >= 30) {
         const until = Math.max(blockedUntil, requestTimes.length >= 30 ? requestTimes[0] + 60_000 : 0);
         throw new NbaServiceError("The data feed is temporarily rate limited.", 429, Math.max(1, Math.ceil((until - now) / 1000)));
+      }
+      const sharedCount = await distributedCount(`upstream:espn:${Math.floor(now / 60_000)}`);
+      if (sharedCount !== null && sharedCount > 30) {
+        throw new NbaServiceError("The data feed is temporarily rate limited.", 429, Math.max(1, Math.ceil((60_000 - now % 60_000) / 1000)));
       }
       requestTimes.push(now);
       const response = await fetch(spec.url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
@@ -106,11 +140,16 @@ export async function getNbaResource(resource: string, params: URLSearchParams):
       const entry = { data, time: Date.now() };
       if (cache.size >= 256 && !cache.has(spec.url)) cache.delete(cache.keys().next().value!);
       cache.set(spec.url, entry);
+      await writeSharedFeed(key, entry, spec.maxStale);
+      await writeSnapshot(key, resource, entry);
       return envelope(entry, false);
     } catch (error) {
-      if (existing && Date.now() - existing.time < spec.maxStale) return envelope(existing, true);
+      if (!fallback) fallback = await readSnapshot(key);
+      if (fallback && Date.now() - fallback.time < spec.maxStale) return envelope(fallback, true);
       if (error instanceof NbaServiceError) throw error;
       throw new NbaServiceError("The NBA data feed is unavailable. Please try again.");
+    } finally {
+      await releaseFeedLock(key, lock);
     }
   })();
   pending.set(spec.url, task);

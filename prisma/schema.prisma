@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model FeedSnapshot {
+  key       String   @id
+  resource  String
+  data      Json
+  fetchedAt DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resource, fetchedAt])
+}
+
+model JobRun {
+  id         String    @id @default(cuid())
+  name       String
+  status     String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([name, startedAt])
+}

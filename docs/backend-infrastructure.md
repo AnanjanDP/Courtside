@@ -4,17 +4,16 @@ Courtside runs as a Next.js web process and a separate BullMQ ingestion worker. 
 
 ## Local development
 
-Requirements are Node.js 22.12 or newer, npm, and Docker Compose.
+Requirements are Node.js 22.12 or newer, npm, and Docker Compose. Create `.env.local` with the local database and Redis URLs shown in the [README](../README.md#local-infrastructure).
 
 ~~~bash
 npm install
-cp .env.example .env.local
 npm run infra:up
 npm run db:deploy
 npm run dev
 ~~~
 
-Run the worker in a second terminal with `npm run worker`. The example uses host ports 15432 and 16379. Set `POSTGRES_PORT` or `REDIS_PORT` in the Compose environment and update the connection URLs if those ports are occupied. On PowerShell, use `Copy-Item .env.example .env.local` for the copy step.
+Run the worker in a second terminal with `npm run worker`. The example uses host ports 15432 and 16379. Set `POSTGRES_PORT` or `REDIS_PORT` in the Compose environment and update the connection URLs if those ports are occupied.
 
 To run the complete local stack in containers, build the shared image with `docker compose --profile app build web`, then run `docker compose --profile app up --no-build`. The migration service runs before the web and worker services. `WEB_PORT` can change the host web port. Compose credentials are for local development. Container volumes persist across normal restarts.
 

@@ -32,16 +32,22 @@ Open [http://localhost:3000](http://localhost:3000). The public ESPN feed works 
 
 ### Local infrastructure
 
-For shared caching, persistent snapshots and scheduled updates, install Docker Compose and run the included services.
+For shared caching, persistent snapshots and scheduled updates, install Docker Compose and create a local `.env.local` with the following values.
+
+~~~dotenv
+DATABASE_URL=postgresql://courtside:courtside@localhost:15432/courtside
+REDIS_URL=redis://localhost:16379
+~~~
+
+Then run the included services.
 
 ~~~bash
-cp .env.example .env.local
 npm run infra:up
 npm run db:deploy
 npm run dev
 ~~~
 
-On PowerShell, use `Copy-Item .env.example .env.local` for the copy step. Run the worker in another terminal:
+Run the worker in another terminal:
 
 ~~~bash
 npm run worker

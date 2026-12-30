@@ -1,4 +1,4 @@
-import { BarChart3, Code2, Gauge } from "lucide-react";
+import { BarChart3, Code2 } from "lucide-react";
 
 export const workspaceModules = [
   {
@@ -7,13 +7,6 @@ export const workspaceModules = [
     description: "Explore team and player performance through clear, comparable metrics.",
     icon: BarChart3,
     tone: "blue",
-  },
-  {
-    slug: "odds",
-    title: "Odds tools",
-    description: "Convert odds formats and understand implied probabilities.",
-    icon: Gauge,
-    tone: "purple",
   },
   {
     slug: "developers",
@@ -27,8 +20,7 @@ export const workspaceModules = [
 export const navigation = [
   { href: "/", label: "Game center" },
   { href: "/scores", label: "Scores" },
-  ...workspaceModules.map((module) => ({
-    href: `/${module.slug}`,
-    label: module.slug === "developers" ? "Developers" : module.slug === "odds" ? "Odds" : module.title,
-  })),
+  { href: "/statistics", label: "Statistics" },
+  { href: "/odds", label: "Odds" },
+  { href: "/developers", label: "Developers" },
 ];

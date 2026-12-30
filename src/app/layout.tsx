@@ -3,6 +3,7 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import "./globals.css";
 import "./dashboard.css";
+import "./odds.css";
 
 export const metadata: Metadata = {
   title: { default: "Courtside | NBA Analytics", template: "%s | Courtside" },

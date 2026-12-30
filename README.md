@@ -4,6 +4,8 @@
 
 Courtside brings game schedules, box scores, player and team analytics, and market prices together in a responsive Next.js application. A standalone Model Context Protocol (MCP) server makes the same data available to compatible AI clients.
 
+**Live site** — [Open Courtside on Vercel](https://courtside-2k26.vercel.app)
+
 ## Explore
 
 | Area | What you can do |
@@ -101,7 +103,9 @@ npm run test:integration
 
 ## Deployment
 
-The web app can run on Vercel or a Node.js container host. For a full deployment, provide production PostgreSQL and Redis connections, run `npm run db:deploy` as a release step, and run `npm run worker` as a continuously running background service. The standalone MCP server can be deployed separately with `COURTSIDE_API_URL` pointing to the deployed web app.
+The web app is available at [courtside-2k26.vercel.app](https://courtside-2k26.vercel.app). The default ESPN feed requires no API key or Supabase connection.
+
+For persistent snapshots, shared caching and scheduled updates, provide production PostgreSQL and Redis connections, run `npm run db:deploy` as a release step, and run `npm run worker` as a continuously running background service. The standalone MCP server can be deployed separately with `COURTSIDE_API_URL` pointing to the deployed web app.
 
 The Compose configuration is intended for local development. See [backend infrastructure and deployment](docs/backend-infrastructure.md) for operations and health checks.
 

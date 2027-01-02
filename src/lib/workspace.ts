@@ -5,5 +5,6 @@ export const navigation = [
   { href: "/statistics", label: "Statistics" },
   { href: "/analytics", label: "Analytics" },
   { href: "/odds", label: "Odds" },
+  { href: "/news", label: "News" },
   { href: "/developers", label: "Developers" },
 ];

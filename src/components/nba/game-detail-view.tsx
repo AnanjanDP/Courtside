@@ -7,6 +7,20 @@ import { FeedLoading, FeedNotice } from "@/components/nba/feed-state";
 import { useNbaResource } from "@/components/nba/use-nba-resource";
 import { formatDate, type GameDetail } from "@/lib/nba/types";
 import { ShotChart } from "@/components/nba/shot-chart";
+import { GameTeamStatsView } from "@/components/nba/game-team-stats";
+import { TabGroup } from "@/components/ui/tab-group";
+import type { BoxTeam, NbaTeam } from "@/lib/nba/types";
+
+function TeamBoxScore({ team, box }: { team: NbaTeam; box?: BoxTeam }) {
+  return <section className="quarter-panel">
+    <h2>{team.city} {team.name} box score</h2>
+    {!box?.players.length ? <p className="calc-description">Box score data is not available for this team yet.</p> :
+      <div className="table-scroll"><table>
+        <thead><tr><th>Player</th>{box.labels.map((label, i) => <th key={i}>{label}</th>)}</tr></thead>
+        <tbody>{box.players.map((player, index) => <tr key={player.id || index}><th scope="row">{player.id ? <Link className="table-link" href={`/players/${player.id}`}>{player.name}</Link> : player.name}</th>{player.values.map((value, i) => <td key={i}>{value}</td>)}</tr>)}</tbody>
+      </table></div>}
+  </section>;
+}
 
 export function GameDetailView({ id }: { id: string }) {
   const feed = useNbaResource<GameDetail>("game", { id }, 60_000);
@@ -30,7 +44,12 @@ export function GameDetailView({ id }: { id: string }) {
           <Link className="all-scores-link" href="/odds">Explore NBA odds →</Link>
           <div className="detail-content">
             <GameCard game={game} featured={game.status === "live"} showDetails={false} />
-            {quarters > 0 && (
+            {feed.response && <TabGroup key={id} label="Game statistics" items={[
+              ...[game.away, game.home].map((team) => ({ id: `team-${team.id}`, label: team.name,
+                content: <TeamBoxScore team={team} box={feed.response?.data.box.find((box) => box.team.id === team.id)} /> })),
+              { id: "stats", label: "Stats", content: <div className="tab-panel-stack">
+              <GameTeamStatsView away={game.away} home={game.home} stats={feed.response.data.teamStats ?? []} />
+              {quarters > 0 && (
               <section className="quarter-panel">
                 <h2>Scoring by period</h2>
                 <div className="table-scroll"><table>
@@ -40,17 +59,10 @@ export function GameDetailView({ id }: { id: string }) {
                   ))}</tbody>
                 </table></div>
               </section>
-            )}
-            {feed.response && <ShotChart shots={feed.response.data.shots} box={feed.response.data.box} />}
-            {feed.response?.data.box.map((box) => (
-              <section className="quarter-panel" key={box.team.id}>
-                <h2>{box.team.city} {box.team.name} box score</h2>
-                <div className="table-scroll"><table>
-                  <thead><tr><th>Player</th>{box.labels.map((label, i) => <th key={i}>{label}</th>)}</tr></thead>
-                  <tbody>{box.players.map((player, index) => <tr key={player.id || index}><th scope="row">{player.id ? <Link className="table-link" href={`/players/${player.id}`}>{player.name}</Link> : player.name}</th>{player.values.map((value, i) => <td key={i}>{value}</td>)}</tr>)}</tbody>
-                </table></div>
-              </section>
-            ))}
+              )}
+              </div> },
+              { id: "shot-chart", label: "Shot chart", content: <ShotChart shots={feed.response.data.shots} box={feed.response.data.box} /> },
+            ]} />}
             <div className="detail-venue"><MapPin size={17} /> {game.venue}</div>
           </div>
         </>

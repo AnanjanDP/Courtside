@@ -1,4 +1,4 @@
-import { easternDate, type BoxTeam, type Conference, type GameDetail, type GameLogEntry, type NbaGame, type NbaTeam, type Player, type PlayerProfile, type PlayerStats, type Shot, type Stat } from "./types.ts";
+import { easternDate, type BoxTeam, type Conference, type GameDetail, type GameLogEntry, type NbaGame, type NbaNewsArticle, type NbaTeam, type Player, type PlayerProfile, type PlayerStats, type Shot, type Stat } from "./types.ts";
 import { mapEspnBooks } from "../odds/markets.ts";
 
 type Obj = Record<string, unknown>;
@@ -61,8 +61,8 @@ function mapCompetition(eventValue: unknown, competitionValue: unknown): NbaGame
     venue: str(obj(competition.venue).fullName, "Venue TBD"),
     time: validDate ? new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).format(date) : "TBD",
     period: num(status.period) ?? 0, clock: str(status.displayClock),
-    awayScore: gameStatus === "upcoming" ? null : num(away.score),
-    homeScore: gameStatus === "upcoming" ? null : num(home.score),
+    awayScore: gameStatus === "upcoming" ? null : num(away.score) ?? num(obj(away.score).value),
+    homeScore: gameStatus === "upcoming" ? null : num(home.score) ?? num(obj(home.score).value),
     awayQuarters: quarters(away), homeQuarters: quarters(home),
   };
 }
@@ -71,6 +71,21 @@ export function mapScoreboard(value: unknown): NbaGame[] {
   return requireList(obj(value).events, "scoreboard").map((item) => {
     const event = obj(item);
     return mapCompetition(event, list(event.competitions)[0]);
+  });
+}
+
+export function mapTeamSchedule(value: unknown): NbaGame[] {
+  return mapScoreboard(value).sort((a, b) => a.startTime.localeCompare(b.startTime));
+}
+
+export function mapNews(value: unknown): NbaNewsArticle[] {
+  return requireList(obj(value).articles, "news").flatMap((entry) => {
+    const article = obj(entry), headline = str(article.headline);
+    const href = str(obj(obj(article.links).web).href);
+    if (!headline || !/^https?:\/\//i.test(href)) return [];
+    const url = href.replace(/^http:\/\//i, "https://");
+    const isTransaction = /\b(trad(?:e|es|ed|ing)|waiv(?:e|es|ed|ing)|sign(?:s|ed|ing)?|free agents?|acquir(?:e|es|ed|ing)|roster moves?|buyouts?|transfers?)\b/i.test(headline);
+    return [{ id: str(article.id, url), headline, url, published: str(article.published), isTransaction }];
   });
 }
 
@@ -201,5 +216,12 @@ export function mapGameDetail(value: unknown): GameDetail {
       }),
     };
   }).filter((team) => team.team.id && team.labels.length);
-  return { game, box, shots: mapShots(root.plays) };
+  const teamStats = list(obj(root.boxscore).teams).map((group) => {
+    const team = obj(group);
+    return { teamId: str(obj(team.team).id), stats: list(team.statistics).map((entry) => {
+      const stat = obj(entry);
+      return { name: str(stat.name), label: str(stat.label, str(stat.name)), value: str(stat.displayValue, "—") };
+    }).filter((stat) => stat.name) };
+  }).filter((team) => team.teamId && team.stats.length);
+  return { game, box, shots: mapShots(root.plays), teamStats };
 }

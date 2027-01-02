@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { TeamLogo } from "@/components/nba/team-logo";
 import { FeedLoading, FeedNotice } from "@/components/nba/feed-state";
 import { useNbaResource } from "@/components/nba/use-nba-resource";
@@ -23,7 +24,7 @@ export function StandingsView() {
             <thead><tr><th>Team</th><th>W</th><th>L</th><th>PCT</th><th>GB</th><th>Streak</th></tr></thead>
             <tbody>{conference.entries.map((entry, index) => (
               <tr key={entry.team.id}>
-                <th scope="row"><span className="standing-team"><span className="standing-rank">{entry.seed ?? index + 1}</span><TeamLogo team={entry.team} size={30} /> {entry.team.city} {entry.team.name}</span></th>
+                <th scope="row"><Link className="standing-team standing-team-link" href={`/teams/${entry.team.id}`}><span className="standing-rank">{entry.seed ?? index + 1}</span><TeamLogo team={entry.team} size={30} /> {entry.team.city} {entry.team.name}</Link></th>
                 <td>{entry.wins ?? "—"}</td><td>{entry.losses ?? "—"}</td><td>{entry.winPercent === null ? "—" : entry.winPercent.toFixed(3)}</td><td>{entry.gamesBehind}</td><td>{entry.streak}</td>
               </tr>
             ))}</tbody>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapScoreboard, mapStandings, mapTeamStats, mapPlayerStats, mapGameDetail } from "../src/lib/nba/espn-adapter.ts";
+import { mapScoreboard, mapStandings, mapTeamStats, mapPlayerStats, mapGameDetail, mapTeamSchedule, mapNews } from "../src/lib/nba/espn-adapter.ts";
 import { easternDate, isIsoDate, shiftDate } from "../src/lib/nba/types.ts";
 import { getNbaResource, NbaServiceError } from "../src/lib/nba/service.ts";
 
@@ -38,6 +38,37 @@ test("maps upcoming, postponed, and detailed games", () => {
   const detail = mapGameDetail({ header: event, boxscore: { players: [{ team: team("2", "BOS"), statistics: [{ labels: ["PTS"], athletes: [{ athlete: { id: "9", displayName: "Player" }, stats: ["12"] }] }] }] } });
   assert.equal(detail.game.id, "123");
   assert.equal(detail.box[0].players[0].values[0], "12");
+});
+
+test("maps game team statistics by team ID", () => {
+  const detail = mapGameDetail({ header: event, boxscore: { teams: [{ team: team("2", "BOS"), statistics: [
+    { name: "fieldGoalsMade-fieldGoalsAttempted", label: "FG", displayValue: "40-88" },
+    { name: "assists", label: "Assists", displayValue: "28" },
+  ] }] } });
+  assert.equal(detail.teamStats[0].teamId, "2");
+  assert.equal(detail.teamStats[0].stats[0].value, "40-88");
+  assert.equal(detail.teamStats[0].stats[1].name, "assists");
+});
+
+test("maps team schedule score objects and orders games by start time", () => {
+  const competition = event.competitions[0];
+  const final = { ...event, competitions: [{ ...competition, status: { type: { state: "post" } },
+    competitors: competition.competitors.map((team) => ({ ...team, score: { value: Number(team.score) } })) }] };
+  const later = { ...final, id: "124", date: "2027-01-02T00:00:00Z" };
+  const games = mapTeamSchedule({ events: [later, final] });
+  assert.deepEqual(games.map((game) => game.id), ["123", "124"]);
+  assert.equal(games[0].homeScore, 45);
+  assert.equal(games[0].status, "final");
+});
+
+test("maps linked news headlines and identifies roster news", () => {
+  const article = (headline, href) => ({ headline, links: { web: { href } }, published: "2026-12-30T12:00:00Z" });
+  const news = mapNews({ articles: [article("Celtics trade for forward", "http://www.espn.com/nba/story/1"),
+    article("Lakers win in overtime", "https://www.espn.com/nba/story/2"), article("Missing link", "")] });
+  assert.equal(news.length, 2);
+  assert.equal(news[0].isTransaction, true);
+  assert.equal(news[0].url, "https://www.espn.com/nba/story/1");
+  assert.equal(news[1].isTransaction, false);
 });
 
 test("maps standings and season statistics", () => {

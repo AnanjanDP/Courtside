@@ -33,9 +33,7 @@ function ScoreRow({ team, score, leading }: { team: NbaTeam; score: number | nul
 
 export function GameCard({ game, featured = false, showDetails = true }: { game: NbaGame; featured?: boolean; showDetails?: boolean }) {
   const { awayScore, homeScore } = game;
-  return (
-    <article className={`score-card ${featured ? "score-card-featured" : ""}`}>
-      {featured && <CourtLines />}
+  const content = (
       <div className="score-card-content">
         <div className="score-card-header">
           <div className="status-group">
@@ -50,9 +48,14 @@ export function GameCard({ game, featured = false, showDetails = true }: { game:
         </div>
         <div className="score-card-footer">
           <span>Regular season</span>
-          {showDetails && <Link href={`/games/${game.id}`}>Game details <ArrowUpRight size={15} aria-hidden="true" /></Link>}
+          {showDetails && <span className="score-card-action">Game details <ArrowUpRight size={15} aria-hidden="true" /></span>}
         </div>
       </div>
+  );
+  return (
+    <article className={`score-card ${featured ? "score-card-featured" : ""}`}>
+      {featured && <CourtLines />}
+      {showDetails ? <Link className="score-card-link" href={`/games/${game.id}`} aria-label={`${game.away.city} ${game.away.name} at ${game.home.city} ${game.home.name}, game details`}>{content}</Link> : content}
     </article>
   );
 }

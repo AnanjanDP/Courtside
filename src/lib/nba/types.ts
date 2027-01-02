@@ -41,13 +41,15 @@ export type Standing = {
 };
 
 export type Conference = { name: string; entries: Standing[] };
+export type NbaNewsArticle = { id: string; headline: string; url: string; published: string; isTransaction: boolean };
 export type Stat = { name: string; label: string; value: string };
 export type Player = { id: string; name: string; position: string; jersey: string };
 export type PlayerStats = { season: string; stats: Stat[] };
 export type BoxPlayer = { id: string; name: string; values: string[] };
 export type BoxTeam = { team: NbaTeam; labels: string[]; players: BoxPlayer[] };
 export type Shot = { id: string; playerId: string; teamId: string; x: number; y: number; made: boolean; points: number; description: string };
-export type GameDetail = { game: NbaGame; box: BoxTeam[]; shots: Shot[] };
+export type GameTeamStats = { teamId: string; stats: Stat[] };
+export type GameDetail = { game: NbaGame; box: BoxTeam[]; shots: Shot[]; teamStats?: GameTeamStats[] };
 export type PlayerProfile = Player & { age: number | null; height: string; weight: string; active: boolean };
 export type GameLogEntry = {
   id: string; date: string; opponent: string; home: boolean; result: string; score: string;

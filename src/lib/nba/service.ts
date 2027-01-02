@@ -1,5 +1,5 @@
 import {
-  mapGameDetail, mapGameLog, mapNews, mapPlayerProfile, mapPlayerSearch, mapPlayerStats, mapRoster, mapScoreboard, mapStandings, mapTeams, mapTeamSchedule, mapTeamStats,
+  mapGameDetail, mapGameLog, mapInjuries, mapNews, mapPlayerProfile, mapPlayerSearch, mapPlayerStats, mapRoster, mapScoreboard, mapStandings, mapTeams, mapTeamSchedule, mapTeamStats,
 } from "./espn-adapter.ts";
 import { isIsoDate, type ApiEnvelope } from "./types.ts";
 import {
@@ -52,6 +52,8 @@ function requestSpec(resource: string, params: URLSearchParams): RequestSpec {
       return { url: `${SITE}/teams/${numericId(params, "team", 3)}/schedule`, ttl: 2 * minute, maxStale: 60 * minute, map: mapTeamSchedule };
     case "news":
       return { url: `${SITE}/news?limit=50`, ttl: 5 * minute, maxStale: 60 * minute, map: mapNews };
+    case "injuries":
+      return { url: `${SITE}/injuries`, ttl: 5 * minute, maxStale: 30 * minute, map: mapInjuries };
     case "team-stats":
       return { url: `${SITE}/teams/${numericId(params, "team", 3)}/statistics`, ttl: 15 * minute, maxStale: 24 * 60 * minute, map: mapTeamStats };
     case "roster":

@@ -42,6 +42,8 @@ export type Standing = {
 
 export type Conference = { name: string; entries: Standing[] };
 export type NbaNewsArticle = { id: string; headline: string; url: string; published: string; isTransaction: boolean };
+export type NbaInjury = { id: string; player: string; status: string; reason: string; comment: string; date: string };
+export type TeamInjuries = { teamId: string; injuries: NbaInjury[] };
 export type Stat = { name: string; label: string; value: string };
 export type Player = { id: string; name: string; position: string; jersey: string };
 export type PlayerStats = { season: string; stats: Stat[] };

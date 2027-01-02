@@ -1,4 +1,4 @@
-import { easternDate, type BoxTeam, type Conference, type GameDetail, type GameLogEntry, type NbaGame, type NbaNewsArticle, type NbaTeam, type Player, type PlayerProfile, type PlayerStats, type Shot, type Stat } from "./types.ts";
+import { easternDate, type BoxTeam, type Conference, type GameDetail, type GameLogEntry, type NbaGame, type NbaNewsArticle, type NbaTeam, type Player, type PlayerProfile, type PlayerStats, type Shot, type Stat, type TeamInjuries } from "./types.ts";
 import { mapEspnBooks } from "../odds/markets.ts";
 
 type Obj = Record<string, unknown>;
@@ -87,6 +87,20 @@ export function mapNews(value: unknown): NbaNewsArticle[] {
     const isTransaction = /\b(trad(?:e|es|ed|ing)|waiv(?:e|es|ed|ing)|sign(?:s|ed|ing)?|free agents?|acquir(?:e|es|ed|ing)|roster moves?|buyouts?|transfers?)\b/i.test(headline);
     return [{ id: str(article.id, url), headline, url, published: str(article.published), isTransaction }];
   });
+}
+
+export function mapInjuries(value: unknown): TeamInjuries[] {
+  return requireList(obj(value).injuries, "injury report").map((entry) => {
+    const team = obj(entry);
+    return { teamId: str(team.id), injuries: list(team.injuries).flatMap((item) => {
+      const injury = obj(item), athlete = obj(injury.athlete), details = obj(injury.details);
+      const player = str(athlete.displayName), status = str(injury.status);
+      if (!player || !status || /^(active|healthy|available)$/i.test(status)) return [];
+      const side = str(details.side), type = str(details.type);
+      const reason = type ? [ /^(left|right)$/i.test(side) ? side : "", type ].filter(Boolean).join(" ") : "";
+      return [{ id: str(injury.id, player), player, status, reason, comment: str(injury.shortComment), date: str(injury.date) }];
+    }) };
+  }).filter((team) => team.teamId);
 }
 
 export function mapStandings(value: unknown): Conference[] {

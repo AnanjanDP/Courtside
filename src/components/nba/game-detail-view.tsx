@@ -9,11 +9,22 @@ import { formatDate, type GameDetail } from "@/lib/nba/types";
 import { ShotChart } from "@/components/nba/shot-chart";
 import { GameTeamStatsView } from "@/components/nba/game-team-stats";
 import { TabGroup } from "@/components/ui/tab-group";
-import type { BoxTeam, NbaTeam } from "@/lib/nba/types";
+import type { BoxTeam, NbaInjury, NbaTeam, TeamInjuries } from "@/lib/nba/types";
 
-function TeamBoxScore({ team, box }: { team: NbaTeam; box?: BoxTeam }) {
+function TeamBoxScore({ team, box, injuries, injuryError, injuryStale, retryInjuries }: {
+  team: NbaTeam; box?: BoxTeam; injuries?: NbaInjury[]; injuryError?: string; injuryStale?: boolean; retryInjuries: () => void;
+}) {
   return <section className="quarter-panel">
     <h2>{team.city} {team.name} box score</h2>
+    <div className="box-injuries"><h3>Current injury report{injuryStale ? " · last available" : ""}</h3>
+      {injuryError && <FeedNotice error="Current injury reports are unavailable." retry={retryInjuries} />}
+      {!injuries && !injuryError && <p className="calc-description">Loading injury report…</p>}
+      {injuries && (injuries.length ? <ul>{injuries.map((injury) => <li key={injury.id}>
+        <div><strong>{injury.player}</strong> <span className="injury-status">{injury.status}</span></div>
+        <span>{injury.reason || injury.comment || "Reason not listed"}</span>
+        {injury.reason && injury.comment && <details><summary>Report details</summary><p>{injury.comment}</p></details>}
+      </li>)}</ul> : <p className="calc-description">No current injuries reported.</p>)}
+    </div>
     {!box?.players.length ? <p className="calc-description">Box score data is not available for this team yet.</p> :
       <div className="table-scroll"><table>
         <thead><tr><th>Player</th>{box.labels.map((label, i) => <th key={i}>{label}</th>)}</tr></thead>
@@ -24,6 +35,7 @@ function TeamBoxScore({ team, box }: { team: NbaTeam; box?: BoxTeam }) {
 
 export function GameDetailView({ id }: { id: string }) {
   const feed = useNbaResource<GameDetail>("game", { id }, 60_000);
+  const injuryFeed = useNbaResource<TeamInjuries[]>("injuries", {}, 300_000);
   const game = feed.response?.data.game;
   const quarters = game ? Math.max(game.awayQuarters.length, game.homeQuarters.length) : 0;
   return (
@@ -46,7 +58,9 @@ export function GameDetailView({ id }: { id: string }) {
             <GameCard game={game} featured={game.status === "live"} showDetails={false} />
             {feed.response && <TabGroup key={id} label="Game statistics" items={[
               ...[game.away, game.home].map((team) => ({ id: `team-${team.id}`, label: team.name,
-                content: <TeamBoxScore team={team} box={feed.response?.data.box.find((box) => box.team.id === team.id)} /> })),
+                content: <TeamBoxScore team={team} box={feed.response?.data.box.find((box) => box.team.id === team.id)}
+                  injuries={injuryFeed.response?.data.find((item) => item.teamId === team.id)?.injuries ?? (injuryFeed.response ? [] : undefined)}
+                  injuryError={injuryFeed.error} injuryStale={injuryFeed.response?.stale} retryInjuries={injuryFeed.retry} /> })),
               { id: "stats", label: "Stats", content: <div className="tab-panel-stack">
               <GameTeamStatsView away={game.away} home={game.home} stats={feed.response.data.teamStats ?? []} />
               {quarters > 0 && (

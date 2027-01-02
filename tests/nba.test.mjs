@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapScoreboard, mapStandings, mapTeamStats, mapPlayerStats, mapGameDetail, mapTeamSchedule, mapNews } from "../src/lib/nba/espn-adapter.ts";
+import { mapScoreboard, mapStandings, mapTeamStats, mapPlayerStats, mapGameDetail, mapTeamSchedule, mapNews, mapInjuries } from "../src/lib/nba/espn-adapter.ts";
 import { easternDate, isIsoDate, shiftDate } from "../src/lib/nba/types.ts";
 import { getNbaResource, NbaServiceError } from "../src/lib/nba/service.ts";
 
@@ -69,6 +69,20 @@ test("maps linked news headlines and identifies roster news", () => {
   assert.equal(news[0].isTransaction, true);
   assert.equal(news[0].url, "https://www.espn.com/nba/story/1");
   assert.equal(news[1].isTransaction, false);
+});
+
+test("maps injury status and reported reasons by team", () => {
+  const teams = mapInjuries({ injuries: [{ id: "2", injuries: [
+    { id: "10", status: "Out", athlete: { displayName: "Player One" }, details: { side: "Left", type: "Knee" }, shortComment: "Left knee inflammation." },
+    { id: "11", status: "Day-To-Day", athlete: { displayName: "Player Two" }, details: { type: "Rest" } },
+    { id: "12", status: "Active", athlete: { displayName: "Player Three" } },
+  ] }] });
+  assert.equal(teams[0].teamId, "2");
+  assert.equal(teams[0].injuries.length, 2);
+  assert.equal(teams[0].injuries[0].reason, "Left Knee");
+  assert.equal(teams[0].injuries[0].comment, "Left knee inflammation.");
+  assert.equal(teams[0].injuries[1].reason, "Rest");
+  assert.throws(() => mapInjuries({}), /Unexpected/);
 });
 
 test("maps standings and season statistics", () => {
